@@ -36,7 +36,7 @@ jobs:
       # GitHub 托管 runner 每次全新、没有持久的 ~/.gradle，必须启用 cache: gradle，
       # 否则每次运行都全量重新下载依赖，耗时直接翻数倍。
       - name: 配置 JDK 17
-        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: '17'
