@@ -8,7 +8,10 @@
 ## [Unreleased]
 
 ### 新增
-- 新增 GitHub Actions 工作流：CI（`master` 推送与 PR 触发，构建并测试）与 Release（`v*` 标签发布正式版）。两者均调度到自托管 runner，统一设置作业超时，不使用 `actions/cache`，也不上传 workflow 制品。
+- 新增「开发快照」工作流：master 上涉及产物内容的推送自动滚动刷新 `snapshot` 预发布，产物文件名带 `<版本>-<短SHA>-<日期>` 标识，与手动预览版（`latest`）和正式版互不覆盖；纯文档推送不触发。
+- 新增 `config/detekt/detekt.yml` 项目级 detekt 配置：`buildUponDefaultConfig` 叠加模式锁定行宽（140，对齐 editorconfig）、方法长度、圈复杂度、参数数、函数数、MagicNumber 与命名模式，属性名按 detekt 2.x schema 核实于 jar 内官方默认配置。
+- 依赖解析前置阿里云镜像（`central`/`google`/`public`/`gradle-plugin`），Gradle Wrapper 分发切换为腾讯云镜像。
+- 新增 GitHub Actions 工作流：CI（`master` 推送与 PR 触发，构建并测试）与 Release（`v*` 标签发布正式版）。两者均调度到 GitHub 托管 runner，统一设置作业超时，不上传 workflow 制品。
 - 新增「预览版发布」工作流：仅手动触发，把 `latest` 标签移到触发时的提交并刷新预发布，产物文件名带 `latest-<短SHA>-<日期>` 标识，与正式版互不覆盖。
 - 默认启用 Gradle 配置缓存（`org.gradle.configuration-cache=true`，并配 `problems=fail`）。
 - 新增 `.editorconfig`：统一缩进（Java 2 空格，跟随 Checkstyle 的 Google 风格；Kotlin 与 `*.kts` 4 空格）、行宽上限与末尾换行，IDE 与 ktlint 共用同一份约定。
@@ -16,6 +19,10 @@
 - 新增最小可运行示例：`api` 的契约接口 `GreetingService`、`project:core` 的 IoC 服务与 `/template greet <玩家名>` 命令、`lang/zh_CN.yml` 文案，以及两个 JUnit 5 测试。示例已适配全部质量门禁，可直接整块删除得到空骨架。
 
 ### 变更
+- Gradle 8.9 → 9.9.3：Kotlin 2.1.0 → 2.3.21，KSP 2.1.0-1.0.29 → 2.3.15（2.3.0 起 KSP 版本号与 Kotlin 对齐），detekt 1.23.8 → 2.0.0-alpha.5（坐标迁 `dev.detekt`），ktlint 插件 12.1.2 → 14.2.0，kover 0.9.1 → 0.9.11，errorprone 插件 4.1.0 → 5.1.0。
+- 显式声明 `junit-platform-launcher` 测试运行时依赖：Gradle 9 起测试执行器不再自带 launcher，缺失会导致测试任务启动即失败。
+- TabooLib 插件自动注入的 `repo.tabooproject.org` / `repo.spongepowered.org` 仓库增加内容过滤（各只服务本生态 group）：部分网络环境下这两台主机的 Java TLS 握手被中断，而 Gradle 对网络层错误（区别于 404）直接中止整条依赖解析，公共构件（doxia、junit）顺位轮到它们时会炸掉整链。
+- 全部工作流从自托管 runner 迁移到 GitHub 托管 `ubuntu-latest`（公开仓库免费）：移除为绕过自托管 runner 本地代理而设的 `env -u` 清除与 TLS 固定逻辑，启用 `setup-java` 的 `cache: gradle` 应对托管 runner 无持久 `~/.gradle` 的冷启动。
 - Release 改为**仅由 `v*` 标签触发**（原会随 master 推送同时更新 `latest` 预发布，现该职责移交预览版工作流），并校验标签指向默认分支、标签版本与 `gradle.properties` 一致。
 - Release 与预览版改用 `softprops/action-gh-release` 创建，不再依赖 runner 上是否安装 `gh` CLI；正式版说明开启 GitHub 原生自动笔记（依据合并的 PR 生成 What's Changed）。
 - 质量门禁由 `qualityCheck` 聚合任务改为直接挂在 `check` 上（见下方重构条目），CI 两步相应简化为「质量门禁与测试」（`check`）与「构建产物」（`build`），第一步失败则第二步不执行。

@@ -98,10 +98,10 @@
 | 工具 | 配置位置 | 调整方式 |
 | --- | --- | --- |
 | Checkstyle | `config/checkstyle/checkstyle.xml` | 直接编辑（内容为官方 Google `google_checks.xml` 原版）；用 `config/checkstyle/checkstyle-suppressions.xml` 抑制（路径已在构建脚本中显式指定为绝对路径） |
-| 缩进与行宽 | `.editorconfig` | Java 2 空格（跟随 Checkstyle Google 风格），Kotlin 与 `*.kts` 4 空格，`max_line_length = 140` |
+| 缩进与行宽 | `.editorconfig` | Java 2 空格（跟随 Checkstyle Google 风格），Kotlin 与 `*.kts` 4 空格，`max_line_length = 140`；ktlint 代码风格显式钉死为 `ktlint_official` |
 | PMD | 根 `build.gradle.kts` 的 `ruleSets` | 改为自定义 ruleset 文件或增减分类 |
 | SpotBugs / FindSecBugs | 根 `build.gradle.kts` | 可配置 `excludeFilter` 排除过滤器 |
-| detekt | 官方默认 | 可新增 `detekt.yml` 并开启 `buildUponDefaultConfig` |
+| detekt | `config/detekt/detekt.yml` + 官方默认 | 已开启 `buildUponDefaultConfig`：未覆盖的规则跟随钉死的 detekt 版本默认；行宽、方法长度、圈复杂度、参数数、函数数、MagicNumber、命名模式等项目刻意项在 yml 中显式锁定，调整直接编辑该文件 |
 | ktlint | 官方 `ktlint_official` | 通过项目 `.editorconfig` 调整 |
 
 行内抑制示例：
@@ -142,10 +142,10 @@ Kotlin 的 KDoc 不触发该规则，可正常使用中文句号。详见 `.clau
 | --- | --- |
 | SpotBugs 插件 / 引擎 | `6.5.8` / `4.8.6` |
 | FindSecBugs | `1.13.0` |
-| Error Prone 插件 / 引擎 | `4.1.0` / `2.36.0` |
+| Error Prone 插件 / 引擎 | `5.1.0` / `2.36.0` |
 | PMD | `7.7.0` |
 | Checkstyle | `10.21.0` |
-| JaCoCo | `0.8.11`（未显式指定，取 Gradle 8.9 内置默认值） |
-| detekt | `1.23.8` |
-| ktlint 插件 | `12.1.2` |
-| Kover | `0.9.1` |
+| JaCoCo | 未显式指定，取 Gradle 内置默认值（随 Gradle 9.9.3 版本联动） |
+| detekt | `2.0.0-alpha.5`（坐标与插件 id 已迁至 `dev.detekt`；规则锁定见 `config/detekt/detekt.yml`，2.x 属性名与 1.x 不同，勿照抄 1.x 文档） |
+| ktlint 插件 | `14.2.0` |
+| Kover | `0.9.11` |

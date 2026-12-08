@@ -7,7 +7,7 @@
 | 工具 | 要求 |
 | --- | --- |
 | JDK | **JDK 17**。编译工具链固定 JDK 17（与 CI 一致，`top.wcpe.taboolib.ioc` 插件本身就是 Java 17 字节码），但以 `--release 8` 产出 Java 8 字节码，产物可在 Java 8 服务器运行；本地由 Gradle toolchain 管理。 |
-| Gradle | 无需单独安装，使用仓库自带 Wrapper（`./gradlew`，Gradle 8.9）。 |
+| Gradle | 无需单独安装，使用仓库自带 Wrapper（`./gradlew`，Gradle 9.9.3，分发走腾讯云镜像）。 |
 | IDE | 推荐 IntelliJ IDEA，安装 Kotlin 插件。 |
 
 > Windows 用 `gradlew.bat`，Unix 用 `./gradlew`。
@@ -37,7 +37,7 @@ CI 工作流分两步：先「质量门禁与测试」（`check`），再「构�
 
 仓库自带一套**最小可运行示例**（`api` 下的 `GreetingService.java`、`core` 下的 `GreetingServiceImpl.kt` / `TemplateCommand.kt` / `zh_CN.yml` / `GreetingServiceImplTest.kt`），它能编译、能过门禁、能运行，可作为起点改写，也可整块删掉——具体清单见 [README.md](README.md#自带的最小可运行示例)。
 
-> 用到 `@Service` / `@Inject` 的模块必须自行声明 IoC 注解依赖（`compileOnly("top.wcpe.taboolib.ioc:taboolib-ioc-annotation:1.1.0")`）：TabooLib IoC 的 Gradle 插件只做接管与 relocate，不自动把注解加进编译期 classpath。注意 group 是 `top.wcpe.taboolib.ioc`，写成 `top.wcpe.taboolib` 会一直报 `Could not find`。
+> 用到 `@Service` / `@Inject` 的模块必须自行声明 IoC 注解依赖（`compileOnly("top.wcpe.taboolib.ioc:taboolib-ioc-annotation:1.3.1")`）：TabooLib IoC 的 Gradle 插件只做接管与 relocate，不自动把注解加进编译期 classpath。注意 group 是 `top.wcpe.taboolib.ioc`，写成 `top.wcpe.taboolib` 会一直报 `Could not find`。
 
 ## 4. 编码规范
 

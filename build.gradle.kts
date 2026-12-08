@@ -2,8 +2,8 @@ import io.izzel.taboolib.gradle.*
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import com.github.spotbugs.snom.SpotBugsExtension
-import io.gitlab.arturbosch.detekt.Detekt
-import io.gitlab.arturbosch.detekt.extensions.DetektExtension
+import dev.detekt.gradle.Detekt
+import dev.detekt.gradle.extensions.DetektExtension
 import org.gradle.api.plugins.quality.Checkstyle
 import org.gradle.api.plugins.quality.CheckstyleExtension
 import org.gradle.api.plugins.quality.PmdExtension
@@ -12,15 +12,18 @@ import org.jlleitschuh.gradle.ktlint.KtlintExtension
 plugins {
     java
     id("io.izzel.taboolib") version "2.0.39-wcpe.1" apply false
-    id("org.jetbrains.kotlin.jvm") version "2.1.0" apply false
-    id("com.google.devtools.ksp") version "2.1.0-1.0.29" apply false
+    id("org.jetbrains.kotlin.jvm") version "2.3.21" apply false
+    // KSP 自 2.3.0 起版本号与 Kotlin 对齐（不再用 <kotlin>-<ksp> 双段号）；
+    // 当前 KSP 最新为 2.3.x，故 Kotlin 钉在同线的 2.3.21 而不是 2.5.x
+    id("com.google.devtools.ksp") version "2.3.15" apply false
     id("top.wcpe.taboolib.ioc") version "0.0.11" apply false
     // 代码质量插件：仅声明到 classpath，由 subprojects 统一 apply
     id("com.github.spotbugs") version "6.5.8" apply false
-    id("net.ltgt.errorprone") version "4.1.0" apply false
-    id("io.gitlab.arturbosch.detekt") version "1.23.8" apply false
-    id("org.jlleitschuh.gradle.ktlint") version "12.1.2" apply false
-    id("org.jetbrains.kotlinx.kover") version "0.9.1" apply false
+    id("net.ltgt.errorprone") version "5.1.0" apply false
+    // detekt 2.x 起插件 id 与坐标迁至 dev.detekt（原 io.gitlab.arturbosch.detekt 停在 1.x）
+    id("dev.detekt") version "2.0.0-alpha.5" apply false
+    id("org.jlleitschuh.gradle.ktlint") version "14.2.0" apply false
+    id("org.jetbrains.kotlinx.kover") version "0.9.11" apply false
 }
 
 subprojects {
@@ -44,12 +47,43 @@ subprojects {
 
     repositories {
         mavenLocal()
+        // 镜像优先（与 settings.gradle.kts 同策）：central 覆盖绝大多数依赖，
+        // google 兜底少数仅在 Google 仓的构件；官方仓保留在最后作 fallback
+        maven("https://maven.aliyun.com/repository/central")
+        maven("https://maven.aliyun.com/repository/google")
+        maven("https://maven.aliyun.com/repository/public")
         maven("https://maven.wcpe.top/repository/maven-public/")
         maven("https://hub.spigotmc.org/nexus/content/repositories/snapshots/")
         maven("https://repo.papermc.io/repository/maven-public/")
         maven("https://oss.sonatype.org/content/repositories/snapshots/")
         maven("https://jitpack.io")
         mavenCentral()
+
+        // TabooLib 插件会自动注入 repo.tabooproject.org 与 repo.spongepowered.org 两个仓库，
+        // 且因插件 apply 早于本块 repositories{} 声明而排在**仓库清单最前**。
+        // 这两台境外主机从部分网络环境（含本机与不少大陆出口）的 Java TLS 握手被中间设备
+        // 中断——而 Gradle 对**网络层错误**（区别于 404）的处理是直接中止整条依赖解析，
+        // 于是 checkstyle 的 doxia、JUnit 等公共构件在顺位轮到它们时把整条链炸掉
+        // （实测：doxia-module-xdoc 炸在 tabooproject，junit-jupiter 炸在 spongepowered）。
+        // 修法：给它们加内容过滤，只允许各自生态的特有构件走它，
+        // 其余构件按仓库顺序在阿里云镜像 / Central 命中，永远不会解析到问题主机。
+        // 代价（有意取舍）：sponge 生态构件本项目不使用；若将来确需 org.spongepowered 构件，
+        // 须先解决该主机的网络可达性再放开本过滤。
+        withType<MavenArtifactRepository>().configureEach {
+            if (url.toString().startsWith("https://repo.tabooproject.org")) {
+                content {
+                    // TabooLib 本体与其 NMS 核心运行时；其余一切构件不走这台问题主机
+                    includeGroupByRegex("io\\.izzel\\.taboolib.*")
+                    includeGroupByRegex("ink\\.ptms.*")
+                }
+            }
+            if (url.toString().startsWith("https://repo.spongepowered.org")) {
+                content {
+                    // sponge 生态特有构件才允许查询；公共构件（junit 等）一律在前置镜像/Central 命中
+                    includeGroupByRegex("org\\.spongepowered.*")
+                }
+            }
+        }
     }
 
     dependencies {
@@ -87,7 +121,7 @@ subprojects {
     // ==================== 代码质量 ====================
     // 各插件默认已把自己的任务挂入 check，构建脚本不需要任何任务级接线：
     // detekt / ktlint / PMD / Checkstyle / SpotBugs 与 JUnit 5 测试统一由 check 汇总。
-    apply(plugin = "io.gitlab.arturbosch.detekt")
+    apply(plugin = "dev.detekt")
     apply(plugin = "org.jlleitschuh.gradle.ktlint")
     apply(plugin = "pmd")
     apply(plugin = "checkstyle")
@@ -97,13 +131,22 @@ subprojects {
     configure<DetektExtension> {
         parallel = true
         ignoreFailures = false
+        // 零容忍门禁：任何严重度的 issue 都使任务失败（默认 Error 级即失败，
+        // 这里显式钉死防止上游改默认）。detekt 2.x 已移除 1.x 的 maxIssues，
+        // 由 failOnSeverity 承接。
+        failOnSeverity.set(dev.detekt.gradle.extensions.FailOnSeverity.Error)
+        // 基于官方默认配置叠加项目锁定项：未覆盖的规则跟随钉死的 detekt 版本默认，
+        // 不会浮动；锁定项见 config/detekt/detekt.yml
+        buildUponDefaultConfig = true
+        config.setFrom(rootProject.file("config/detekt/detekt.yml"))
     }
     tasks.withType<Detekt>().configureEach {
         // 排除构建产物与 KSP 生成代码，避免对生成代码误报
         exclude("**/build/**", "**/generated/**")
         reports {
             html.required.set(true)
-            xml.required.set(true)
+            // detekt 2.x 起 xml 报告更名 checkstyle（同为 Checkstyle XML 格式）
+            checkstyle.required.set(true)
         }
     }
 
