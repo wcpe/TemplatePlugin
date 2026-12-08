@@ -19,6 +19,7 @@
 - 新增最小可运行示例：`api` 的契约接口 `GreetingService`、`project:core` 的 IoC 服务与 `/template greet <玩家名>` 命令、`lang/zh_CN.yml` 文案，以及两个 JUnit 5 测试。示例已适配全部质量门禁，可直接整块删除得到空骨架。
 
 ### 变更
+- 仓库链按中美双侧实证重构：Google 官方 Central GCS 镜像第一顺位（全球可达、内容与 Central 一致）；wcpe 私服过滤为只服务 io.izzel.taboolib/top.wcpe 独占 fork 构件——其 Nexus 代理对拉取过慢的大 JAR 会缓存毒化 404（实测 kotlin-compiler-embeddable 与 ink.ptms 的 JAR 均 404 而 POM 200，且 Gradle 命中 POM 后 JAR 不回退其他仓库）；移除阿里云镜像（美国 runner 上代理回源慢曾致 CI 插件解析超时全灭，且 GCS+门户已全覆盖）。
 - IoC 插件 0.0.11 → 0.2.1，并经 `iocVersion("1.3.1")` 将接管运行时从默认的 1.2.0-SNAPSHOT 钉到 1.3.1 稳定版；编译期注解 `taboolib-ioc-annotation` 1.1.0 → 1.3.1 对齐——注解与运行时不同线时新版注解 API 会在运行期 NoSuchMethodError，必须同升同降。
 - TabooLib Gradle 插件 2.0.39-wcpe.1 → 2.0.39-wcpe.6、TabooLib 运行时 6.3.0-wcpe.1 → 6.3.0-wcpe.11（均为 wcpe 私服当前最新发布）。
 - Gradle 8.9 → 9.9.3：Kotlin 2.1.0 → 2.3.21，KSP 2.1.0-1.0.29 → 2.3.15（2.3.0 起 KSP 版本号与 Kotlin 对齐），detekt 1.23.8 → 2.0.0-alpha.5（坐标迁 `dev.detekt`），ktlint 插件 12.1.2 → 14.2.0，kover 0.9.1 → 0.9.11，errorprone 插件 4.1.0 → 5.1.0。

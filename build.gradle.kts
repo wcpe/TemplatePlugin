@@ -47,12 +47,20 @@ subprojects {
 
     repositories {
         mavenLocal()
-        // 镜像优先（与 settings.gradle.kts 同策）：central 覆盖绝大多数依赖，
-        // google 兜底少数仅在 Google 仓的构件；官方仓保留在最后作 fallback
-        maven("https://maven.aliyun.com/repository/central")
-        maven("https://maven.aliyun.com/repository/google")
-        maven("https://maven.aliyun.com/repository/public")
-        maven("https://maven.wcpe.top/repository/maven-public/")
+        // 仓库链（与 settings.gradle.kts 同策，实证取舍见其注释，勿随手调序）：
+        // Google 官方 Central GCS 镜像第一顺位；wcpe 代理对拉取过慢的大 JAR 会缓存毒化 404
+        // 且 Gradle 命中 POM 后 JAR 不回退（实测 kotlin-compiler-embeddable 与 ink.ptms
+        // 的 jar 全部 404 而 POM 200），故 wcpe 必须过滤为只服务其独占的 fork 构件；
+        // 阿里云已从链中移除。
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
+        maven("https://maven.wcpe.top/repository/maven-public/") {
+            content {
+                // wcpe 私服的独占内容：TabooLib fork 与 IoC 生态（小构件，未中毒化）。
+                // 注意 ink.ptms 不在此列：其 POM 在 wcpe 有但 JAR 404，必须留给 tabooproject
+                includeGroupByRegex("io\\.izzel\\.taboolib.*")
+                includeGroupByRegex("top\\.wcpe.*")
+            }
+        }
         maven("https://hub.spigotmc.org/nexus/content/repositories/snapshots/")
         maven("https://repo.papermc.io/repository/maven-public/")
         maven("https://oss.sonatype.org/content/repositories/snapshots/")
