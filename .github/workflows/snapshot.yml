@@ -1,0 +1,212 @@
+# 开发快照：master 每次推送后自动重建滚动预发布。
+#
+# ## 这条流水线回答什么问题
+#
+# "现在 master 上的代码，装到服务器里是什么样"——试用者与集成方不必自己编译。
+# 它**不是**发布门禁：门禁在同一次推送的 CI（ci.yml）里，这里假定代码已经过了门禁。
+#
+# ## 与预览版（preview.yml）的区别
+#
+# 预览版是**手动**触发、给人"验收某个时间点"用的；快照是**自动**跟随每次推送的滚动产物。
+# 两者使用不同的标签（snapshot / latest）与资产命名，互不覆盖。
+#
+# ## 为什么带 paths 过滤
+#
+# 纯文档、纯笔记的推送不该产出新快照——产物与上一次完全相同，只是浪费一次全量构建，
+# 而且会让试用者误以为"有新东西可用"。清单必须覆盖"改了就影响产物"的全部真源，
+# 漏一项的后果是静默的：代码变了而流水线安静地不跑。
+name: 开发快照
+
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - '**/src/main/**'
+      - '**/src/test/**'
+      # 构建脚本本身就是产物的决定因素（依赖版本、打包规则、Java 目标版本）
+      - '**/build.gradle.kts'
+      - '**/gradle.properties'
+      - 'gradle/**'
+      - 'settings.gradle.kts'
+      - 'build.gradle.kts'
+      # wrapper 修改也影响构建结果；根目录两份显式列出，不依赖 `**/` 的通配语义
+      - 'gradlew'
+      - 'gradlew.bat'
+      - '**/gradlew'
+      - '**/gradlew.bat'
+  # 手动触发：想在任意分支 / 任意提交上验证快照链路时用
+  workflow_dispatch:
+
+# 创建 / 覆盖 Release 需要写权限
+permissions:
+  contents: write
+
+# 快照渠道是**单一滚动 Release**，两个运行同时写会互相覆盖。
+# 因此这里不取消旧任务，而是排它串行——被打断的上传到一半会留下半个 Release。
+concurrency:
+  group: snapshot
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    name: 构建并发布开发快照
+    # GitHub 托管 runner（公开仓库免费），与 ci.yml 保持一致
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # 提交摘要步骤需要多条历史（默认 fetch-depth: 1 只能拿到 HEAD 一条）
+          fetch-depth: 20
+
+      # 工程编译目标为 Java 8（toolchain 由 foojay resolver 自动供给）；
+      # 构建过程需 JDK 17+（top.wcpe.taboolib.ioc 插件为 Java 17 字节码）。
+      # GitHub 托管 runner 每次全新、没有持久的 ~/.gradle，必须启用 cache: gradle。
+      - name: 配置 JDK 17
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: 赋予 gradlew 执行权限
+        run: chmod +x ./gradlew
+
+      - name: 读取项目版本号
+        id: version
+        run: |
+          VERSION=$(sed -n 's/^version=//p' gradle.properties | head -n 1 | tr -d ' \r')
+          if [ -z "${VERSION}" ]; then
+            echo "::error::无法从 gradle.properties 解析出版本号（version= 行缺失或为空）"
+            exit 1
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "项目版本号：${VERSION}"
+
+      # 快照标识带版本号 + 短 SHA + 日期，与正式版 / 预览版资产互不覆盖
+      - name: 计算快照标识
+        id: stamp
+        run: |
+          SHA=$(git rev-parse --short=7 HEAD)
+          DATE=$(date -u +%Y%m%d)
+          echo "stamp=${{ steps.version.outputs.version }}-${SHA}-${DATE}" >> "$GITHUB_OUTPUT"
+          echo "快照标识：${{ steps.version.outputs.version }}-${SHA}-${DATE}"
+
+      # 构建发行产物（不含 TabooLib 本体）
+      - name: 构建发行产物
+        run: |
+          ./gradlew build --stacktrace --no-daemon
+
+      # 按精确文件名定位产物并断言存在：默认 shell 无 pipefail，用 `ls | head -1`
+      # 时 jar 缺失也会"成功"返回空串，从而创建一个不带产物的 Release。
+      - name: 收集产物
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          STAMP="${{ steps.stamp.outputs.stamp }}"
+          # 项目名取自 settings.gradle.kts 的 rootProject.name，改名后无需同步本文件
+          PROJECT_NAME=$(sed -n 's/.*rootProject\.name = "\(.*\)".*/\1/p' settings.gradle.kts | head -n 1)
+          if [ -z "${PROJECT_NAME}" ]; then
+            echo "::error::无法从 settings.gradle.kts 解析 rootProject.name"
+            exit 1
+          fi
+          SRC="plugin/build/libs/${PROJECT_NAME}-${VERSION}.jar"
+          if [ ! -f "${SRC}" ]; then
+            echo "::error::未找到本次构建产物 ${SRC}"
+            echo "libs 目录内容：" >&2
+            ls -la plugin/build/libs >&2 || true
+            exit 1
+          fi
+          mkdir -p artifacts
+          cp "${SRC}" "artifacts/${PROJECT_NAME}-${STAMP}.jar"
+          echo "已收集产物："
+          ls -la artifacts/
+
+      # 取最近若干条提交摘要作为 release body 的补充
+      # @ 符号转义为 &#64; 防止 GitHub 解析为用户提及
+      - name: 生成提交摘要
+        id: changelog
+        run: |
+          LOG=$(git log -20 --pretty=format:'- %h %s' | sed 's/@/\&#64;/g')
+          echo "log<<EOF" >> "$GITHUB_OUTPUT"
+          echo "$LOG" >> "$GITHUB_OUTPUT"
+          echo "EOF" >> "$GITHUB_OUTPUT"
+
+      # 先把标签移到本次提交，再由下面这步创建/更新 Release。
+      # 用"移动"而不是"删了再建"：删除窗口一旦失败（或被并发的另一次运行踩到），snapshot 就会
+      # 消失，之后每次运行都会因引用不存在而持续失败。updateRef 对不存在的引用返回 422，
+      # 故"已存在"与"不存在"两种情况在这里一并兜住。
+      - name: 把 snapshot 标签指到本次提交
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const owner = context.repo.owner, repo = context.repo.repo, sha = context.sha;
+            try {
+              await github.rest.git.updateRef({ owner, repo, ref: 'tags/snapshot', sha, force: true });
+              core.info(`snapshot 已移动到 ${sha}`);
+            } catch (error) {
+              if (error.status !== 404 && error.status !== 422) throw error;
+              await github.rest.git.createRef({ owner, repo, ref: 'refs/tags/snapshot', sha });
+              core.info(`snapshot 已创建并指向 ${sha}`);
+            }
+
+      # 快照资产名每次都不同（带本次标识），不清掉上一轮就会在同一个 Release 上越堆越多。
+      # 只清资产，不动 Release 本身。
+      - name: 清掉上一轮快照资产
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const owner = context.repo.owner, repo = context.repo.repo;
+            let release;
+            try {
+              release = await github.rest.repos.getReleaseByTag({ owner, repo, tag: 'snapshot' });
+            } catch (error) {
+              if (error.status === 404) { core.info('还没有 snapshot Release，无需清理'); return; }
+              throw error;
+            }
+            for (const asset of release.data.assets) {
+              await github.rest.repos.deleteReleaseAsset({ owner, repo, asset_id: asset.id });
+              core.info(`已删除旧资产 ${asset.name}`);
+            }
+
+      # softprops/action-gh-release 对已存在的标签走 update、不存在则 create，同名资产覆盖上传，
+      # 不再有"删除 → 重建"窗口；自带工具，不依赖 runner 上是否安装 gh CLI。
+      # generate_release_notes 在自定义正文之后追加 What's Changed（仅收录合并的 PR）。
+      - name: 发布 / 刷新快照预发布
+        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3
+        with:
+          tag_name: snapshot
+          target_commitish: ${{ github.sha }}
+          name: "开发快照 ${{ steps.stamp.outputs.stamp }}"
+          prerelease: true
+          body: |
+            ## 开发快照（自动滚动）
+
+            > 此版本由 master 推送自动构建，随每次推送滚动覆盖，**随时可能被下一次推送替换**。
+            > 需要稳定版本请使用带 `v` 前缀的正式 Release；需要手动验收的预览版见 `latest`。
+
+            - 提交：`${{ github.sha }}`
+            - 分支：`${{ github.ref_name }}`
+
+            ### 提交摘要
+
+            ${{ steps.changelog.outputs.log }}
+
+            ### 产物
+
+            - `${{ github.event.repository.name }}-${{ steps.stamp.outputs.stamp }}.jar`
+
+            ### 安装
+
+            1. 将上述 jar 放入服务端 `plugins/` 目录；
+            2. 重启服务端完成加载。
+
+            ---
+            完整变更史见 [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/master/CHANGELOG.md)
+          generate_release_notes: true
+          files: artifacts/*.jar
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

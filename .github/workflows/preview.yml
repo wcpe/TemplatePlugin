@@ -22,9 +22,8 @@ concurrency:
 jobs:
   preview:
     name: 构建并发布预览版
-    # 定向到确定机队：裸写 self-hosted 会匹配任意自托管 runner，各机缓存与环境状态不一致。
-    # 与同组织其他项目保持一致的标签集。
-    runs-on: [self-hosted, linux]
+    # GitHub 托管 runner（公开仓库免费），与 ci.yml 保持一致
+    runs-on: ubuntu-latest
     # 作业超时上限（分钟）：收尾步骤若挂死不至于拖满 GitHub 默认的 360 分钟
     timeout-minutes: 60
     steps:
@@ -36,26 +35,20 @@ jobs:
 
       # 工程编译目标为 Java 8（toolchain 由 foojay resolver 自动供给）；
       # 构建过程需 JDK 17+（top.wcpe.taboolib.ioc 插件为 Java 17 字节码）。
-      # 不启用 setup-java 的 gradle 缓存：自托管 runner 的 ~/.gradle 本就持久存在，
-      # 交给 actions/cache 打包上传没有收益，缓存体积还会超过 10GB 上限而空转。
+      # GitHub 托管 runner 每次全新、没有持久的 ~/.gradle，必须启用 cache: gradle。
       - name: 配置 JDK 17
         uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
 
       - name: 赋予 gradlew 执行权限
         run: chmod +x ./gradlew
 
-      # 绕过 runner 注入的代理：自托管 runner 会为所有 HTTP/HTTPS 注入本地代理，
-      # 而该代理会中断 Gradle 的 TLS 握手——症状是 fork 出 daemon 后零输出挂死。
-      # 故需用 env -u 彻底清除代理变量（只设 JAVA_TOOL_OPTIONS="" 不够，清不掉 Gradle
-      # 直接读取的代理变量），并用 GRADLE_OPTS 固定可用 TLS 协议。与 ci.yml 一致。
       - name: 构建发行产物
         run: |
-          env -u JAVA_TOOL_OPTIONS -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u all_proxy \
-            GRADLE_OPTS="-Dhttps.protocols=TLSv1.3,TLSv1.2 -Djdk.tls.client.protocols=TLSv1.3,TLSv1.2${GRADLE_OPTS:+ $GRADLE_OPTS}" \
-            ./gradlew build --stacktrace --no-daemon
+          ./gradlew build --stacktrace --no-daemon
 
       - name: 读取项目版本号
         id: version
@@ -154,7 +147,7 @@ jobs:
 
       # softprops/action-gh-release 对已存在的标签走 update、不存在则 create，两条路都不需要
       # 先删掉任何东西；同名资产会被覆盖上传。故这里不再有"删除 → 重建"窗口。
-      # 该 action 自带所需工具，不依赖 runner 是否安装 gh CLI（自托管 runner 环境不一致）。
+      # 该 action 自带所需工具，不依赖 runner 上是否安装 gh CLI。
       #
       # generate_release_notes 开启 GitHub 原生自动笔记：在自定义正文之后追加
       # What's Changed / New Contributors / Full Changelog，逐条收录已合并的 PR。

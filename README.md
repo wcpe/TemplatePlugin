@@ -76,11 +76,12 @@ cd TemplatePlugin
 
 ## 发布版本
 
-仓库内置三个 GitHub Actions 工作流：
+仓库内置四个 GitHub Actions 工作流，全部跑在 GitHub 托管的 `ubuntu-latest` 上（公开仓库免费），无需自托管 runner：
 
 | 工作流 | 触发方式 | 说明 |
 | --- | --- | --- |
 | CI | push / PR 到 `master` | 质量门禁与测试（`check`）→ 构建产物（`build`）；质量门禁不通过则第二步不执行 |
+| 开发快照 | **master 推送自动触发**（仅产物相关路径），也可手动触发 | 滚动刷新 `snapshot` 预发布，产物文件名带 `<版本>-<短SHA>-<日期>` 标识 |
 | 预览版发布 | **仅手动触发** | Actions → 预览版发布 → Run workflow；发布/刷新 `latest` 预发布 |
 | Release | **推送 `v*` 标签** | 发布正式版 Release，附带依据合并 PR 自动生成的变更说明 |
 
@@ -102,6 +103,10 @@ git push origin v0.0.1
 
 在 Actions 页面手动触发「预览版发布」工作流即可。它会把 `latest` 标签移到触发时的提交，并以 `预览版 latest-<短SHA>-<日期>` 为名刷新该预发布，产物文件名同样带该标识，与正式版互不覆盖。
 
+### 开发快照
+
+master 上涉及产物内容（源码 / 构建脚本 / wrapper）的推送会自动触发「开发快照」工作流：滚动刷新 `snapshot` 预发布，产物文件名带 `<版本>-<短SHA>-<日期>` 标识。快照随时可能被下一次推送覆盖，与手动触发的预览版（`latest`）和正式版互不覆盖；纯文档类推送不会触发。
+
 ## 首次使用修改清单
 
 克隆模板后，按以下清单把项目标识替换为你自己的（逐项核对，避免遗漏）：
@@ -113,9 +118,9 @@ git push origin v0.0.1
 - [ ] **示例代码**：[自带示例](#自带的最小可运行示例) 可以**整块删掉**（删净 `api/src/main/java`、`project/core/src/{main,test}/kotlin`、`project/core/src/main/resources/lang` 即得空骨架），也可以保留作为起点改写；若删除，记得同时清掉 `zh_CN.yml` 里遗留的 `greet:` 节点。
 - [ ] **Maven 发布目标**：`api/build.gradle.kts` 的 `releasesRepoUrl` / `snapshotsRepoUrl` 改为你的私服地址；发布凭据 `username` / `password` 配在 `~/.gradle/gradle.properties`。**若不需要对外发布**，可删除远程仓库段、只保留 `mavenLocal()`。
 - [ ] **依赖仓库（注意保留）**：根 `build.gradle.kts` 与 `settings.gradle.kts` 中的 `https://maven.wcpe.top/repository/maven-public/` 是 `top.wcpe.taboolib.ioc` 等依赖的来源，**作为依赖源应保留**；它与上一条的"发布目标"是两回事。
+- [ ] **依赖镜像（按网络环境取舍）**：构建脚本默认前置阿里云镜像（`central`/`google`/`public`/`gradle-plugin`），Gradle 分发走腾讯云镜像，适合大陆网络。若你的构建环境访问境外仓库无障碍，可以删掉镜像段只留官方仓；TabooLib 自动注入的 `tabooproject`/`spongepowered` 仓库已被内容过滤限制为只服务各自生态构件（防 TLS 干扰炸掉整链解析），**不要**随手删除该过滤。
 - [ ] **更新日志链接**：`CHANGELOG.md` 底部的 `your-org/your-repo` 改为你的仓库地址。
-- [ ] **自托管 runner 标签**：三个工作流的 `runs-on` 现为 `[self-hosted, linux]`。请确认你的 runner 带有 `linux` 标签；若标签不同，改为实际使用的标签集（如 `[self-hosted, docker]`），以定向到确定机队而非任意 runner。
-- [ ] **runner 代理**：构建步骤已用 `env -u` 清除代理变量并固定 TLS 协议，以绕过会中断 Gradle 握手的本地代理。若你的 runner 不使用代理，这些设置也是安全的空操作，可保留。
+- [ ] **runner 环境**：四个工作流默认跑在 GitHub 托管的 `ubuntu-latest` 上，公开仓库免费、开箱即用。若你的 fork 是私有仓库且用量敏感，或要迁回自托管 runner，改四个 workflow 的 `runs-on` 并注意自托管环境下 `~/.gradle` 持久存在、`cache: gradle` 可以去掉。
 - [ ] **许可证**：`LICENSE` 默认版权归属 `WCPE`（`Copyright (c) 2026 WCPE`），改成你的名字，或更换为你需要的协议。
 - [ ] **安全说明**：`SECURITY.md` 的漏洞报告渠道是占位内容，改成你的私下报告渠道；攻击面与密钥管理两节随业务演进同步更新。
 - [ ] **本文件**：把上方标题、简介改成你的项目信息。

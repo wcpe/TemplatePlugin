@@ -28,9 +28,8 @@ concurrency:
 jobs:
   release:
     name: 构建并发布
-    # 定向到确定机队：裸写 self-hosted 会匹配任意自托管 runner，各机缓存与环境状态不一致。
-    # 与同组织其他项目保持一致的标签集。
-    runs-on: [self-hosted, linux]
+    # GitHub 托管 runner（公开仓库免费），与 ci.yml 保持一致
+    runs-on: ubuntu-latest
     # 作业超时上限（分钟）：发布流程不应长时间无输出挂起，一旦挂死不至于拖满 GitHub 默认的 360 分钟
     timeout-minutes: 60
     steps:
@@ -81,27 +80,21 @@ jobs:
 
       # 工程编译目标为 Java 8（toolchain 由 foojay resolver 自动供给）；
       # 构建过程需 JDK 17+（top.wcpe.taboolib.ioc 插件为 Java 17 字节码）。
-      # 不启用 setup-java 的 gradle 缓存：自托管 runner 的 ~/.gradle 本就持久存在，
-      # 交给 actions/cache 打包上传没有收益，缓存体积还会超过 10GB 上限而空转。
+      # GitHub 托管 runner 每次全新、没有持久的 ~/.gradle，必须启用 cache: gradle。
       - name: 配置 JDK 17
         uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
 
       - name: 赋予 gradlew 执行权限
         run: chmod +x ./gradlew
 
-      # 构建发行版本（不含 TabooLib 本体）。
-      # 绕过 runner 注入的代理：自托管 runner 会为所有 HTTP/HTTPS 注入本地代理，
-      # 而该代理会中断 Gradle 的 TLS 握手——症状是 fork 出 daemon 后零输出挂死。
-      # 故需用 env -u 彻底清除代理变量（只设 JAVA_TOOL_OPTIONS="" 不够，清不掉 Gradle
-      # 直接读取的代理变量），并用 GRADLE_OPTS 固定可用 TLS 协议。与 ci.yml 一致。
+      # 构建发行版本（不含 TabooLib 本体）
       - name: 构建发行产物
         run: |
-          env -u JAVA_TOOL_OPTIONS -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u all_proxy \
-            GRADLE_OPTS="-Dhttps.protocols=TLSv1.3,TLSv1.2 -Djdk.tls.client.protocols=TLSv1.3,TLSv1.2${GRADLE_OPTS:+ $GRADLE_OPTS}" \
-            ./gradlew build --stacktrace --no-daemon
+          ./gradlew build --stacktrace --no-daemon
 
       # 按精确文件名定位产物并断言存在：默认 shell 无 pipefail，用 `ls | head -1`
       # 时 jar 缺失也会"成功"返回空串，从而创建一个不带产物的 Release。
@@ -125,9 +118,8 @@ jobs:
           echo "jar=${JAR}" >> "$GITHUB_OUTPUT"
           echo "已定位产物：${JAR}"
 
-      # 用 softprops/action-gh-release 而非直接调 `gh`：自托管 runner 的软件环境不一致，
-      # 实测有 runner 未装 gh CLI，直接调会以 "gh: command not found"（exit 127）失败——
-      # 而这是发布路径的最后一步，构建已成功却发不出去。action 自带所需工具，不依赖 runner。
+      # 用 softprops/action-gh-release 而非直接调 `gh`：发布路径的最后一步不应依赖
+      # runner 环境的细微差异，action 自带所需工具，行为可复现。
       #
       # generate_release_notes 开启 GitHub 原生自动笔记：在自定义正文之后追加
       # What's Changed / New Contributors / Full Changelog，逐条收录已合并的 PR。

@@ -1,0 +1,72 @@
+# detekt 规则配置（锁定项目刻意选择的阈值）
+#
+# 机制：build.gradle.kts 中开启 buildUponDefaultConfig——未在本文件出现的规则，
+# 跟随 build.gradle.kts 里钉死的 detekt 版本（2.0.0-alpha.5）的官方默认配置，不会浮动；
+# 版本升级走 Dependabot PR 并需本地构建验证，规则集因此不会静默漂移。
+#
+# 本文件只写**项目刻意偏离默认值、或必须钉死不放任上游调整的条目**，每条注明理由。
+# 属性名以 detekt-core jar 内 default-detekt-config.yml 为准（2.x 与 1.x 相比大量更名，
+# 如 threshold → allowedLines / allowedComplexity、thresholdInFiles → allowedFunctionsPerFile）。
+
+config:
+  # 配置文件写错属性名 / 结构时直接报错，不静默忽略
+  validation: true
+
+style:
+  active: true
+  MaxLineLength:
+    active: true
+    # 与 .editorconfig 的 max_line_length = 140 对齐（detekt 默认 120 与仓库约定不符，必须显式覆盖）
+    maxLineLength: 140
+    excludeCommentStatements: false
+  NewLineAtEndOfFile:
+    # 与 .editorconfig 的 insert_final_newline = true 对齐
+    active: true
+  MagicNumber:
+    active: true
+    # 2.x 官方默认值，显式钉死（注意 2.x 已默认豁免属性/局部变量声明，
+    # 与 1.x 默认不同——采用 2.x 上游取舍而不是回退到 1.x 的严格形态）
+    ignoreNumbers: [ '-1', '0', '1', '2' ]
+    ignoreHashCodeFunction: true
+    ignorePropertyDeclaration: true
+    ignoreLocalVariableDeclaration: true
+    ignoreConstantDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+    ignoreAnnotation: false
+    ignoreNamedArgument: true
+    ignoreEnums: false
+    ignoreRanges: false
+
+complexity:
+  active: true
+  LongMethod:
+    active: true
+    # 官方默认：60 行。钉死在此，后续收紧需单独提交说明理由
+    allowedLines: 60
+  CyclomaticComplexMethod:
+    active: true
+    # 2.x 官方默认：圈复杂度 14（1.x 默认 15，随上游收紧）
+    allowedComplexity: 14
+  LongParameterList:
+    active: true
+    # 2.x 官方默认：函数 5 / 构造器 6（1.x 为 6 / 7，随上游收紧）
+    allowedFunctionParameters: 5
+    allowedConstructorParameters: 6
+  TooManyFunctions:
+    active: true
+    # 官方默认：文件/类/接口/对象/枚举各 11
+    allowedFunctionsPerFile: 11
+    allowedFunctionsPerClass: 11
+    allowedFunctionsPerInterface: 11
+    allowedFunctionsPerObject: 11
+    allowedFunctionsPerEnum: 11
+
+naming:
+  active: true
+  FunctionNaming:
+    active: true
+    # 官方默认 lowerCamelCase，与 .claude/rules/testing.md 的测试方法命名规范一致
+    functionPattern: '[a-z][a-zA-Z0-9]*'
+  ClassNaming:
+    active: true
+    classPattern: '[A-Z][a-zA-Z0-9]*'

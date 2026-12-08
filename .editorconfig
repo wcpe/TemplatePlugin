@@ -10,6 +10,9 @@ trim_trailing_whitespace = true
 indent_style = space
 indent_size = 4
 max_line_length = 140
+# 显式钉死 ktlint 代码风格：不依赖插件默认值随版本漂移。
+# 该行改动会影响 ktlint 门禁结果，改前先跑一次 ./gradlew ktlintCheck 验证。
+ktlint_code_style = ktlint_official
 
 # Kotlin 与 Gradle 脚本
 [*.{kt,kts}]
