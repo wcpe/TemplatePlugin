@@ -16,12 +16,12 @@
 
 | 维度 | 选型 | 版本 |
 | --- | --- | --- |
-| 构建工具 | Gradle Wrapper | 8.9 |
-| 插件框架 | TabooLib | 6.3.0-wcpe.1 |
-| TabooLib Gradle 插件 | `io.izzel.taboolib` | 2.0.39-wcpe.1 |
-| 语言 | Kotlin / Java | Kotlin 2.1.0 / Java 8（编译工具链**固定 JDK 17**，以 `--release 8` 产出 Java 8 字节码，可在 Java 8 服务器运行） |
-| 依赖注入 | `top.wcpe.taboolib.ioc` | 0.0.11 |
-| 注解处理 | KSP（`com.google.devtools.ksp`） | 2.1.0-1.0.29 |
+| 构建工具 | Gradle Wrapper（腾讯云镜像分发） | 9.9.3 |
+| 插件框架 | TabooLib | 6.3.0-wcpe.11 |
+| TabooLib Gradle 插件 | `io.izzel.taboolib` | 2.0.39-wcpe.6 |
+| 语言 | Kotlin / Java | Kotlin 2.3.21 / Java 8（编译工具链**固定 JDK 17**，以 `--release 8` 产出 Java 8 字节码，可在 Java 8 服务器运行） |
+| 依赖注入 | `top.wcpe.taboolib.ioc` | 0.2.1（运行时经 `iocVersion` 钉至 1.3.1） |
+| 注解处理 | KSP（`com.google.devtools.ksp`，2.3.0 起版本号与 Kotlin 对齐） | 2.3.15 |
 | 持久化 ORM | EasyQuery（`com.easy-query`） | 3.1.82 |
 | 测试框架 | JUnit 5（`junit-jupiter`） | 5.11.4 |
 | Minecraft 服务端 API | `ink.ptms.core`（NMS，仅 `compileOnly`） | v12004 |
@@ -130,7 +130,7 @@ project/core/src/test/kotlin/top/wcpe/mc/plugin/template/core/service/
 >
 > ```kotlin
 > dependencies {
->     compileOnly("top.wcpe.taboolib.ioc:taboolib-ioc-annotation:1.1.0")
+>     compileOnly("top.wcpe.taboolib.ioc:taboolib-ioc-annotation:1.3.1")
 > }
 > ```
 >

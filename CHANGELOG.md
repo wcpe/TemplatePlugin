@@ -19,6 +19,8 @@
 - 新增最小可运行示例：`api` 的契约接口 `GreetingService`、`project:core` 的 IoC 服务与 `/template greet <玩家名>` 命令、`lang/zh_CN.yml` 文案，以及两个 JUnit 5 测试。示例已适配全部质量门禁，可直接整块删除得到空骨架。
 
 ### 变更
+- IoC 插件 0.0.11 → 0.2.1，并经 `iocVersion("1.3.1")` 将接管运行时从默认的 1.2.0-SNAPSHOT 钉到 1.3.1 稳定版；编译期注解 `taboolib-ioc-annotation` 1.1.0 → 1.3.1 对齐——注解与运行时不同线时新版注解 API 会在运行期 NoSuchMethodError，必须同升同降。
+- TabooLib Gradle 插件 2.0.39-wcpe.1 → 2.0.39-wcpe.6、TabooLib 运行时 6.3.0-wcpe.1 → 6.3.0-wcpe.11（均为 wcpe 私服当前最新发布）。
 - Gradle 8.9 → 9.9.3：Kotlin 2.1.0 → 2.3.21，KSP 2.1.0-1.0.29 → 2.3.15（2.3.0 起 KSP 版本号与 Kotlin 对齐），detekt 1.23.8 → 2.0.0-alpha.5（坐标迁 `dev.detekt`），ktlint 插件 12.1.2 → 14.2.0，kover 0.9.1 → 0.9.11，errorprone 插件 4.1.0 → 5.1.0。
 - 显式声明 `junit-platform-launcher` 测试运行时依赖：Gradle 9 起测试执行器不再自带 launcher，缺失会导致测试任务启动即失败。
 - TabooLib 插件自动注入的 `repo.tabooproject.org` / `repo.spongepowered.org` 仓库增加内容过滤（各只服务本生态 group）：部分网络环境下这两台主机的 Java TLS 握手被中断，而 Gradle 对网络层错误（区别于 404）直接中止整条依赖解析，公共构件（doxia、junit）顺位轮到它们时会炸掉整链。

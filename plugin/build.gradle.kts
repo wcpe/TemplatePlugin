@@ -25,6 +25,10 @@ taboolib {
 taboolibIoc {
     // 是否启用自动接管：自动注入 IoC 依赖并自动追加 relocate 规则。
     autoTakeover(true)
+    // IoC 运行时版本显式钉死并与编译期注解（project/core 的 taboolib-ioc-annotation）对齐。
+    // 插件默认接管的 1.2.0-SNAPSHOT 落后于私服最新稳定线 1.3.x；
+    // 注解与运行时不一致时，新版注解 API 在运行期会 NoSuchMethodError，必须同升同降
+    iocVersion("1.3.1")
     // 静态诊断发现 error 时直接拦截构建。
     analysisFailOnError(true)
 }

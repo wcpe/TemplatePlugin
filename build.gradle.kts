@@ -11,12 +11,12 @@ import org.jlleitschuh.gradle.ktlint.KtlintExtension
 
 plugins {
     java
-    id("io.izzel.taboolib") version "2.0.39-wcpe.1" apply false
+    id("io.izzel.taboolib") version "2.0.39-wcpe.6" apply false
     id("org.jetbrains.kotlin.jvm") version "2.3.21" apply false
     // KSP 自 2.3.0 起版本号与 Kotlin 对齐（不再用 <kotlin>-<ksp> 双段号）；
     // 当前 KSP 最新为 2.3.x，故 Kotlin 钉在同线的 2.3.21 而不是 2.5.x
     id("com.google.devtools.ksp") version "2.3.15" apply false
-    id("top.wcpe.taboolib.ioc") version "0.0.11" apply false
+    id("top.wcpe.taboolib.ioc") version "0.2.1" apply false
     // 代码质量插件：仅声明到 classpath，由 subprojects 统一 apply
     id("com.github.spotbugs") version "6.5.8" apply false
     id("net.ltgt.errorprone") version "5.1.0" apply false
@@ -42,7 +42,7 @@ subprojects {
             install(CommandHelper)
             install(I18n)
         }
-        version { taboolib = "6.3.0-wcpe.1" }
+        version { taboolib = "6.3.0-wcpe.11" }
     }
 
     repositories {
