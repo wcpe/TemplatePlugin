@@ -68,7 +68,7 @@ feat(core): 新增玩家数据仓库的批量查询接口
 
 以下文档**允许**入库：
 
-- 面向使用者的产品文档：`README.md`、`CHANGELOG.md`、`LICENSE`、`ARCHITECTURE.md`、`CONTRIBUTING.md`、`docs/API.md`、`docs/changelog/*.md` 等长期维护的项目文档。
+- 面向使用者的产品文档：`README.md`、`CHANGELOG.md`、`LICENSE`、`ARCHITECTURE.md`、`CONTRIBUTING.md`、`SECURITY.md`、`docs/API.md`、`docs/CODE_QUALITY.md`、`docs/changelog/*.md` 等长期维护的项目文档。
 - 配置/规则类：`.claude/rules/*.md`、`.claude/skills/**`、`AGENTS.md`、`CLAUDE.md`。
 - 模块自身的对外说明（`<module>/README.md`）。
 

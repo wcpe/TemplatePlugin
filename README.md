@@ -117,6 +117,7 @@ git push origin v0.0.1
 - [ ] **自托管 runner 标签**：三个工作流的 `runs-on` 现为 `[self-hosted, linux]`。请确认你的 runner 带有 `linux` 标签；若标签不同，改为实际使用的标签集（如 `[self-hosted, docker]`），以定向到确定机队而非任意 runner。
 - [ ] **runner 代理**：构建步骤已用 `env -u` 清除代理变量并固定 TLS 协议，以绕过会中断 Gradle 握手的本地代理。若你的 runner 不使用代理，这些设置也是安全的空操作，可保留。
 - [ ] **许可证**：`LICENSE` 默认版权归属 `WCPE`（`Copyright (c) 2026 WCPE`），改成你的名字，或更换为你需要的协议。
+- [ ] **安全说明**：`SECURITY.md` 的漏洞报告渠道是占位内容，改成你的私下报告渠道；攻击面与密钥管理两节随业务演进同步更新。
 - [ ] **本文件**：把上方标题、简介改成你的项目信息。
 
 ## 文档
@@ -126,6 +127,7 @@ git push origin v0.0.1
 | [ARCHITECTURE.md](ARCHITECTURE.md) | 模块拓扑、技术栈、构建系统、分层约定。 |
 | [API.md](docs/API.md) | 对外 API 模块定位、发布坐标、接入方式、编写约定。 |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | 开发环境、构建、编码与提交规范、PR 流程。 |
+| [SECURITY.md](SECURITY.md) | 信任模型、敏感数据边界、漏洞报告渠道。 |
 | [CODE_QUALITY.md](docs/CODE_QUALITY.md) | 代码质量与安全审查工具链：工具清单、运行方式、规则配置。 |
 | [CHANGELOG.md](CHANGELOG.md) | 更新日志（历史归档于 `docs/changelog/`）。 |
 | `.claude/rules/` | 强制工程规范（注释 / 配置 / 测试 / 对外 API / 提交）。 |
