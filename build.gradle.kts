@@ -47,51 +47,16 @@ subprojects {
 
     repositories {
         mavenLocal()
-        // 仓库链（与 settings.gradle.kts 同策，实证取舍见其注释，勿随手调序）：
-        // Google 官方 Central GCS 镜像第一顺位；wcpe 代理对拉取过慢的大 JAR 会缓存毒化 404
-        // 且 Gradle 命中 POM 后 JAR 不回退（实测 kotlin-compiler-embeddable 与 ink.ptms
-        // 的 jar 全部 404 而 POM 200），故 wcpe 必须过滤为只服务其独占的 fork 构件；
-        // 阿里云已从链中移除。
+        // Google 官方 Central GCS 镜像排第一顺位（与 settings.gradle.kts 同策）；
+        // wcpe 私服承载 TabooLib fork 与 IoC 构件（独占来源，hosted 而非代理）
         maven("https://maven-central.storage-download.googleapis.com/maven2/")
-        maven("https://maven.wcpe.top/repository/maven-public/") {
-            content {
-                // wcpe 私服的独占内容：TabooLib fork 与 IoC 生态（小构件，未中毒化）。
-                // 注意 ink.ptms 不在此列：其 POM 在 wcpe 有但 JAR 404，必须留给 tabooproject
-                includeGroupByRegex("io\\.izzel\\.taboolib.*")
-                includeGroupByRegex("top\\.wcpe.*")
-            }
-        }
+        maven("https://maven.wcpe.top/repository/maven-public/")
         maven("https://hub.spigotmc.org/nexus/content/repositories/snapshots/")
         maven("https://repo.papermc.io/repository/maven-public/")
         maven("https://oss.sonatype.org/content/repositories/snapshots/")
         maven("https://jitpack.io")
         mavenCentral()
 
-        // TabooLib 插件会自动注入 repo.tabooproject.org 与 repo.spongepowered.org 两个仓库，
-        // 且因插件 apply 早于本块 repositories{} 声明而排在**仓库清单最前**。
-        // 这两台境外主机从部分网络环境（含本机与不少大陆出口）的 Java TLS 握手被中间设备
-        // 中断——而 Gradle 对**网络层错误**（区别于 404）的处理是直接中止整条依赖解析，
-        // 于是 checkstyle 的 doxia、JUnit 等公共构件在顺位轮到它们时把整条链炸掉
-        // （实测：doxia-module-xdoc 炸在 tabooproject，junit-jupiter 炸在 spongepowered）。
-        // 修法：给它们加内容过滤，只允许各自生态的特有构件走它，
-        // 其余构件按仓库顺序在阿里云镜像 / Central 命中，永远不会解析到问题主机。
-        // 代价（有意取舍）：sponge 生态构件本项目不使用；若将来确需 org.spongepowered 构件，
-        // 须先解决该主机的网络可达性再放开本过滤。
-        withType<MavenArtifactRepository>().configureEach {
-            if (url.toString().startsWith("https://repo.tabooproject.org")) {
-                content {
-                    // TabooLib 本体与其 NMS 核心运行时；其余一切构件不走这台问题主机
-                    includeGroupByRegex("io\\.izzel\\.taboolib.*")
-                    includeGroupByRegex("ink\\.ptms.*")
-                }
-            }
-            if (url.toString().startsWith("https://repo.spongepowered.org")) {
-                content {
-                    // sponge 生态特有构件才允许查询；公共构件（junit 等）一律在前置镜像/Central 命中
-                    includeGroupByRegex("org\\.spongepowered.*")
-                }
-            }
-        }
     }
 
     dependencies {

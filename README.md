@@ -118,7 +118,7 @@ master 上涉及产物内容（源码 / 构建脚本 / wrapper）的推送会自
 - [ ] **示例代码**：[自带示例](#自带的最小可运行示例) 可以**整块删掉**（删净 `api/src/main/java`、`project/core/src/{main,test}/kotlin`、`project/core/src/main/resources/lang` 即得空骨架），也可以保留作为起点改写；若删除，记得同时清掉 `zh_CN.yml` 里遗留的 `greet:` 节点。
 - [ ] **Maven 发布目标**：`api/build.gradle.kts` 的 `releasesRepoUrl` / `snapshotsRepoUrl` 改为你的私服地址；发布凭据 `username` / `password` 配在 `~/.gradle/gradle.properties`。**若不需要对外发布**，可删除远程仓库段、只保留 `mavenLocal()`。
 - [ ] **依赖仓库（注意保留）**：根 `build.gradle.kts` 与 `settings.gradle.kts` 中的 `https://maven.wcpe.top/repository/maven-public/` 是 `top.wcpe.taboolib.ioc` 等依赖的来源，**作为依赖源应保留**；它与上一条的"发布目标"是两回事。
-- [ ] **依赖镜像（按网络环境取舍）**：构建脚本默认前置阿里云镜像（`central`/`google`/`public`/`gradle-plugin`），Gradle 分发走腾讯云镜像，适合大陆网络。若你的构建环境访问境外仓库无障碍，可以删掉镜像段只留官方仓；TabooLib 自动注入的 `tabooproject`/`spongepowered` 仓库已被内容过滤限制为只服务各自生态构件（防 TLS 干扰炸掉整链解析），**不要**随手删除该过滤。
+- [ ] **依赖镜像（按网络环境取舍）**：构建脚本默认前置 Google 官方 Central GCS 镜像，Gradle 分发走腾讯云镜像，适合大陆网络且全球可达。若你的构建环境访问境外仓库无障碍，可以删掉镜像段只留官方仓。
 - [ ] **更新日志链接**：`CHANGELOG.md` 底部的 `your-org/your-repo` 改为你的仓库地址。
 - [ ] **runner 环境**：四个工作流默认跑在 GitHub 托管的 `ubuntu-latest` 上，公开仓库免费、开箱即用。若你的 fork 是私有仓库且用量敏感，或要迁回自托管 runner，改四个 workflow 的 `runs-on` 并注意自托管环境下 `~/.gradle` 持久存在、`cache: gradle` 可以去掉。
 - [ ] **许可证**：`LICENSE` 默认版权归属 `WCPE`（`Copyright (c) 2026 WCPE`），改成你的名字，或更换为你需要的协议。
