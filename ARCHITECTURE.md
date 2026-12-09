@@ -17,7 +17,7 @@
 | 维度 | 选型 | 版本 |
 | --- | --- | --- |
 | 构建工具 | Gradle Wrapper（腾讯云镜像分发） | 9.9.3 |
-| 插件框架 | TabooLib | 6.3.0-wcpe.11 |
+| 插件框架 | TabooLib | 6.3.0-wcpe.13 |
 | TabooLib Gradle 插件 | `io.izzel.taboolib` | 2.0.39-wcpe.6 |
 | 语言 | Kotlin / Java | Kotlin 2.3.21 / Java 8（编译工具链**固定 JDK 17**，以 `--release 8` 产出 Java 8 字节码，可在 Java 8 服务器运行） |
 | 依赖注入 | `top.wcpe.taboolib.ioc` | 0.2.1（运行时经 `iocVersion` 钉至 1.3.1） |

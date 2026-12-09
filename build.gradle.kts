@@ -42,7 +42,7 @@ subprojects {
             install(CommandHelper)
             install(I18n)
         }
-        version { taboolib = "6.3.0-wcpe.11" }
+        version { taboolib = "6.3.0-wcpe.13" }
     }
 
     repositories {

@@ -8,6 +8,11 @@
 ## [Unreleased]
 
 ### 新增
+- 新增 AGENTS.md 单一入口手册：快速导航表、八条硬规则红线、模块与分包、开发与测试流程（fork 后所有 AI 协作的第一站）。
+- 新增 docs/OPERATIONS.md 运维手册：部署要求、首启运行期依赖下载说明、备份、热重载边界、五类常见排障（插件不加载/命令无反应/统计不可用/启动慢/NoClassDefFoundError）。
+- 新增持久化最小可运行示例：EasyQuery + SQLite 文件库——PlayerGreetingEntity 实体（@Table/@EntityProxy/@Column 规范）、PlayerGreetingRepository 仓储（先插后撞键转原子递增）、DatabaseManager 启动装配与降级、组合根 TemplatePlugin 的 @RuntimeDependency 运行期下载接线，以及 /template stats 统计查询命令与 4 个 SQLite 临时文件库行为测试。
+- 新增 easy-query.setting（EasyQuery IDEA 插件配置，SQL 方言 sqlite）。
+- gradle.properties 新增性能调优：org.gradle.parallel/caching/vfs.watch、jvmargs（2G 堆 + 元空间上限 + OOM 即失败）、daemon 30 分钟空闲退出、kotlin daemon 1G。
 - 新增「开发快照」工作流：master 上涉及产物内容的推送自动滚动刷新 `snapshot` 预发布，产物文件名带 `<版本>-<短SHA>-<日期>` 标识，与手动预览版（`latest`）和正式版互不覆盖；纯文档推送不触发。
 - 新增 `config/detekt/detekt.yml` 项目级 detekt 配置：`buildUponDefaultConfig` 叠加模式锁定行宽（140，对齐 editorconfig）、方法长度、圈复杂度、参数数、函数数、MagicNumber 与命名模式，属性名按 detekt 2.x schema 核实于 jar 内官方默认配置。
 - 依赖解析前置阿里云镜像（`central`/`google`/`public`/`gradle-plugin`），Gradle Wrapper 分发切换为腾讯云镜像。
@@ -21,6 +26,7 @@
 ### 变更
 - 仓库配置二次简化：wcpe 私服删除代理仓后，针对代理毒化的内容过滤全部移除（wcpe 恢复为无过滤的 fork 构件 hosted 源）；TabooLib 注入仓库的 TLS 干扰过滤一并移除——模板回归每仓一个用途的干净形态，网络环境的适配留待 fork 项目按需自决。
 - 仓库链按中美双侧实证重构：Google 官方 Central GCS 镜像第一顺位（全球可达、内容与 Central 一致）；wcpe 私服过滤为只服务 io.izzel.taboolib/top.wcpe 独占 fork 构件——其 Nexus 代理对拉取过慢的大 JAR 会缓存毒化 404（实测 kotlin-compiler-embeddable 与 ink.ptms 的 JAR 均 404 而 POM 200，且 Gradle 命中 POM 后 JAR 不回退其他仓库）；移除阿里云镜像（美国 runner 上代理回源慢曾致 CI 插件解析超时全灭，且 GCS+门户已全覆盖）。
+- TabooLib 运行时 6.3.0-wcpe.11 → 6.3.0-wcpe.13（上游 Folia 对接优化）。
 - IoC 插件 0.0.11 → 0.2.1，并经 `iocVersion("1.3.1")` 将接管运行时从默认的 1.2.0-SNAPSHOT 钉到 1.3.1 稳定版；编译期注解 `taboolib-ioc-annotation` 1.1.0 → 1.3.1 对齐——注解与运行时不同线时新版注解 API 会在运行期 NoSuchMethodError，必须同升同降。
 - TabooLib Gradle 插件 2.0.39-wcpe.1 → 2.0.39-wcpe.6、TabooLib 运行时 6.3.0-wcpe.1 → 6.3.0-wcpe.11（均为 wcpe 私服当前最新发布）。
 - Gradle 8.9 → 9.9.3：Kotlin 2.1.0 → 2.3.21，KSP 2.1.0-1.0.29 → 2.3.15（2.3.0 起 KSP 版本号与 Kotlin 对齐），detekt 1.23.8 → 2.0.0-alpha.5（坐标迁 `dev.detekt`），ktlint 插件 12.1.2 → 14.2.0，kover 0.9.1 → 0.9.11，errorprone 插件 4.1.0 → 5.1.0。

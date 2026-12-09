@@ -31,8 +31,13 @@
 | [api/src/main/java/top/wcpe/mc/plugin/template/api/GreetingService.java](api/src/main/java/top/wcpe/mc/plugin/template/api/GreetingService.java) | 对外契约接口，唯一方法 `String welcome(String playerName)`；示范 `api` 模块的 Java 写法与 2 空格缩进。 |
 | [project/core/src/main/kotlin/top/wcpe/mc/plugin/template/core/service/GreetingServiceImpl.kt](project/core/src/main/kotlin/top/wcpe/mc/plugin/template/core/service/GreetingServiceImpl.kt) | 用 `@Service("greetingService")` 交给 IoC 容器托管并实现上述接口。 |
 | [project/core/src/main/kotlin/top/wcpe/mc/plugin/template/core/command/TemplateCommand.kt](project/core/src/main/kotlin/top/wcpe/mc/plugin/template/core/command/TemplateCommand.kt) | 命令示例，注册后可用 `/template greet <玩家名>`。 |
+| [project/core/src/main/kotlin/top/wcpe/mc/plugin/template/core/TemplatePlugin.kt](project/core/src/main/kotlin/top/wcpe/mc/plugin/template/core/TemplatePlugin.kt) | 组合根：`@RuntimeDependency` 声明运行期依赖（首启下载）、`@Awake` 生命周期装配。 |
+| [project/core/src/main/kotlin/top/wcpe/mc/plugin/template/core/database/DatabaseManager.kt](project/core/src/main/kotlin/top/wcpe/mc/plugin/template/core/database/DatabaseManager.kt) | 持久化入口：装配 EasyEntityQuery（SQLite）并在启动期 Code First 建表；含失败降级语义。 |
+| [project/core/src/main/kotlin/top/wcpe/mc/plugin/template/core/database/entity/PlayerGreetingEntity.kt](project/core/src/main/kotlin/top/wcpe/mc/plugin/template/core/database/entity/PlayerGreetingEntity.kt) | 实体示例：`@Table`/`@EntityProxy`/`@Column`（comment + dbType），KSP 编译期生成代理类。 |
+| [project/core/src/main/kotlin/top/wcpe/mc/plugin/template/core/database/repository/PlayerGreetingRepository.kt](project/core/src/main/kotlin/top/wcpe/mc/plugin/template/core/database/repository/PlayerGreetingRepository.kt) | 仓储示例：代理 DSL 查询、先插后撞键转原子递增的正确并发形态。 |
 | [project/core/src/main/resources/lang/zh_CN.yml](project/core/src/main/resources/lang/zh_CN.yml) | i18n 文案；示范 `sendLang` 的参数个数与节点名的对应规则。 |
 | [project/core/src/test/kotlin/top/wcpe/mc/plugin/template/core/service/GreetingServiceImplTest.kt](project/core/src/test/kotlin/top/wcpe/mc/plugin/template/core/service/GreetingServiceImplTest.kt) | 两个 JUnit 5 测试，示范「方法名英文 lowerCamelCase + 中文 `@DisplayName`」的测试规范。 |
+| [project/core/src/test/kotlin/top/wcpe/mc/plugin/template/core/database/repository/PlayerGreetingRepositoryTest.kt](project/core/src/test/kotlin/top/wcpe/mc/plugin/template/core/database/repository/PlayerGreetingRepositoryTest.kt) | 仓储层行为测试：与生产同一方言（SQLite 临时文件库）验证 EasyQuery 真实行为。 |
 
 ## 快速开始
 
@@ -52,7 +57,7 @@ cd TemplatePlugin
 最短验证路径：
 
 1. 跑 `./gradlew check` —— PMD / Checkstyle / SpotBugs / Error Prone / detekt / ktlint 与 JUnit 5 测试一起执行，任一违规即失败。覆盖率报告**不在** `check` 里，需要时另跑 `./gradlew koverXmlReport`（含 `src/main/kotlin` 的模块）或 `./gradlew jacocoTestReport`。
-2. `./gradlew build` 后把 `plugin/build/libs/` 下的 JAR 放进服务端，启动后输入 `/template greet <玩家名>` —— 示例命令会从 IoC 容器取到 `GreetingService`，并按 `zh_CN.yml` 的节点回复一句带参数的问候。
+2. `./gradlew build` 后把 `plugin/build/libs/` 下的 JAR 放进服务端，启动后输入 `/template greet <玩家名>` —— 示例命令会从 IoC 容器取到 `GreetingService`，并按 `zh_CN.yml` 的节点回复一句带参数的问候；再用 `/template stats <玩家名>` 查询被打招呼次数——首次启动时 TabooLib 会下载运行期依赖（EasyQuery/SQLite 驱动），随后统计经 EasyQuery 写入 `plugins/<插件名>/template.db`（详见 [docs/OPERATIONS.md](docs/OPERATIONS.md)）。
 
 若基于本模板新建项目，请先完成下方 [首次使用修改清单](#首次使用修改清单)。
 
@@ -129,10 +134,12 @@ master 上涉及产物内容（源码 / 构建脚本 / wrapper）的推送会自
 
 | 文档 | 说明 |
 | --- | --- |
+| [AGENTS.md](AGENTS.md) | AI 代理与协作者的单一入口手册：快速导航、硬规则红线、开发流程。 |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | 模块拓扑、技术栈、构建系统、分层约定。 |
 | [API.md](docs/API.md) | 对外 API 模块定位、发布坐标、接入方式、编写约定。 |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | 开发环境、构建、编码与提交规范、PR 流程。 |
 | [SECURITY.md](SECURITY.md) | 信任模型、敏感数据边界、漏洞报告渠道。 |
+| [OPERATIONS.md](docs/OPERATIONS.md) | 运维手册：部署要求、首启依赖下载、备份、热重载、常见排障。 |
 | [CODE_QUALITY.md](docs/CODE_QUALITY.md) | 代码质量与安全审查工具链：工具清单、运行方式、规则配置。 |
 | [CHANGELOG.md](CHANGELOG.md) | 更新日志（历史归档于 `docs/changelog/`）。 |
 | `.claude/rules/` | 强制工程规范（注释 / 配置 / 测试 / 对外 API / 提交）。 |
