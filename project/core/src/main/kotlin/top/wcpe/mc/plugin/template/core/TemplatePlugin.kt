@@ -23,15 +23,15 @@ import top.wcpe.taboolib.ioc.bean.bean
  */
 @RuntimeDependencies(
     RuntimeDependency(
-        value = "!com.easy-query:sql-core:3.1.82",
+        value = "!com.easy-query:sql-core:3.2.13",
         test = "!com.easy.query.core.bootstrapper.EasyQueryBootstrapper",
     ),
     RuntimeDependency(
-        value = "!com.easy-query:sql-api-proxy:3.1.82",
+        value = "!com.easy-query:sql-api-proxy:3.2.13",
         test = "!com.easy.query.api.proxy.client.DefaultEasyEntityQuery",
     ),
     RuntimeDependency(
-        value = "!com.easy-query:sql-sqlite:3.1.82",
+        value = "!com.easy-query:sql-sqlite:3.2.13",
         test = "!com.easy.query.sqlite.config.SQLiteDatabaseConfiguration",
     ),
     RuntimeDependency(
