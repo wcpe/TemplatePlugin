@@ -32,12 +32,12 @@
 | [project/core/src/main/kotlin/top/wcpe/mc/plugin/template/core/service/GreetingServiceImpl.kt](project/core/src/main/kotlin/top/wcpe/mc/plugin/template/core/service/GreetingServiceImpl.kt) | 用 `@Service("greetingService")` 交给 IoC 容器托管并实现上述接口。 |
 | [project/core/src/main/kotlin/top/wcpe/mc/plugin/template/core/command/TemplateCommand.kt](project/core/src/main/kotlin/top/wcpe/mc/plugin/template/core/command/TemplateCommand.kt) | 命令示例，注册后可用 `/template greet <玩家名>`。 |
 | [project/core/src/main/kotlin/top/wcpe/mc/plugin/template/core/TemplatePlugin.kt](project/core/src/main/kotlin/top/wcpe/mc/plugin/template/core/TemplatePlugin.kt) | 组合根：`@RuntimeDependency` 声明运行期依赖（首启下载）、`@Awake` 生命周期装配。 |
-| [project/core/src/main/kotlin/top/wcpe/mc/plugin/template/core/database/DatabaseManager.kt](project/core/src/main/kotlin/top/wcpe/mc/plugin/template/core/database/DatabaseManager.kt) | 持久化入口：装配 EasyEntityQuery（SQLite）并在启动期 Code First 建表；含失败降级语义。 |
+| [project/core/src/main/kotlin/top/wcpe/mc/plugin/template/core/database/DatabaseManager.kt](project/core/src/main/kotlin/top/wcpe/mc/plugin/template/core/database/DatabaseManager.kt) | 持久化入口：装配 EasyEntityQuery（H2）并在启动期 Code First 建表；含失败降级语义。 |
 | [project/core/src/main/kotlin/top/wcpe/mc/plugin/template/core/database/entity/PlayerGreetingEntity.kt](project/core/src/main/kotlin/top/wcpe/mc/plugin/template/core/database/entity/PlayerGreetingEntity.kt) | 实体示例：`@Table`/`@EntityProxy`/`@Column`（comment + dbType），KSP 编译期生成代理类。 |
 | [project/core/src/main/kotlin/top/wcpe/mc/plugin/template/core/database/repository/PlayerGreetingRepository.kt](project/core/src/main/kotlin/top/wcpe/mc/plugin/template/core/database/repository/PlayerGreetingRepository.kt) | 仓储示例：代理 DSL 查询、先插后撞键转原子递增的正确并发形态。 |
 | [project/core/src/main/resources/lang/zh_CN.yml](project/core/src/main/resources/lang/zh_CN.yml) | i18n 文案；示范 `sendLang` 的参数个数与节点名的对应规则。 |
 | [project/core/src/test/kotlin/top/wcpe/mc/plugin/template/core/service/GreetingServiceImplTest.kt](project/core/src/test/kotlin/top/wcpe/mc/plugin/template/core/service/GreetingServiceImplTest.kt) | 两个 JUnit 5 测试，示范「方法名英文 lowerCamelCase + 中文 `@DisplayName`」的测试规范。 |
-| [project/core/src/test/kotlin/top/wcpe/mc/plugin/template/core/database/repository/PlayerGreetingRepositoryTest.kt](project/core/src/test/kotlin/top/wcpe/mc/plugin/template/core/database/repository/PlayerGreetingRepositoryTest.kt) | 仓储层行为测试：与生产同一方言（SQLite 临时文件库）验证 EasyQuery 真实行为。 |
+| [project/core/src/test/kotlin/top/wcpe/mc/plugin/template/core/database/repository/PlayerGreetingRepositoryTest.kt](project/core/src/test/kotlin/top/wcpe/mc/plugin/template/core/database/repository/PlayerGreetingRepositoryTest.kt) | 仓储层行为测试：与生产同一方言（H2 内存库）验证 EasyQuery 真实行为。 |
 
 ## 快速开始
 
@@ -57,7 +57,7 @@ cd TemplatePlugin
 最短验证路径：
 
 1. 跑 `./gradlew check` —— PMD / Checkstyle / SpotBugs / Error Prone / detekt / ktlint 与 JUnit 5 测试一起执行，任一违规即失败。覆盖率报告**不在** `check` 里，需要时另跑 `./gradlew koverXmlReport`（含 `src/main/kotlin` 的模块）或 `./gradlew jacocoTestReport`。
-2. `./gradlew build` 后把 `plugin/build/libs/` 下的 JAR 放进服务端，启动后输入 `/template greet <玩家名>` —— 示例命令会从 IoC 容器取到 `GreetingService`，并按 `zh_CN.yml` 的节点回复一句带参数的问候；再用 `/template stats <玩家名>` 查询被打招呼次数——首次启动时 TabooLib 会下载运行期依赖（EasyQuery/SQLite 驱动），随后统计经 EasyQuery 写入 `plugins/<插件名>/template.db`（详见 [docs/OPERATIONS.md](docs/OPERATIONS.md)）。
+2. `./gradlew build` 后把 `plugin/build/libs/` 下的 JAR 放进服务端，启动后输入 `/template greet <玩家名>` —— 示例命令会从 IoC 容器取到 `GreetingService`，并按 `zh_CN.yml` 的节点回复一句带参数的问候；再用 `/template stats <玩家名>` 查询被打招呼次数——首次启动时 TabooLib 会下载运行期依赖（EasyQuery/H2 驱动），随后统计经 EasyQuery 写入 `plugins/<插件名>/template.mv.db`（详见 [docs/OPERATIONS.md](docs/OPERATIONS.md)）。
 
 若基于本模板新建项目，请先完成下方 [首次使用修改清单](#首次使用修改清单)。
 
@@ -85,7 +85,7 @@ cd TemplatePlugin
 
 | 工作流 | 触发方式 | 说明 |
 | --- | --- | --- |
-| CI | push / PR 到 `master` | 质量门禁与测试（`check`）→ 构建产物（`build`）；质量门禁不通过则第二步不执行 |
+| CI | push / PR 到 `master` | 单步 `build`（= assemble + check）：质量门禁不通过则产物不产出 |
 | 开发快照 | **master 推送自动触发**（仅产物相关路径），也可手动触发 | 滚动刷新 `snapshot` 预发布，产物文件名带 `<版本>-<短SHA>-<日期>` 标识 |
 | 预览版发布 | **仅手动触发** | Actions → 预览版发布 → Run workflow；发布/刷新 `latest` 预发布 |
 | Release | **推送 `v*` 标签** | 发布正式版 Release，附带依据合并 PR 自动生成的变更说明 |

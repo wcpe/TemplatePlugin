@@ -26,6 +26,10 @@
 - 新增最小可运行示例：`api` 的契约接口 `GreetingService`、`project:core` 的 IoC 服务与 `/template greet <玩家名>` 命令、`lang/zh_CN.yml` 文案，以及两个 JUnit 5 测试。示例已适配全部质量门禁，可直接整块删除得到空骨架。
 
 ### 变更
+- 持久化示例从 SQLite 切换到 H2：easyquery 3.2.x 已修复 H2 方言的内联 COMMENT DDL 兼容（3.1.82 时代的坑不复存在，实测 4 个仓储测试全过）；H2 文件库 template.mv.db，测试与生产同方言 jdbc:h2:mem 内存库。
+
+- CI 合并质量门禁与构建为单步 `./gradlew build`（build 本身含 check）：实测两次调用 46s vs 单次 35s，省掉第二次 Gradle 进程的启动与配置开销；模块越多收益越大。
+
 - 构建配置组织重构：根 build.gradle.kts 精简为只做插件版本声明（约 20 行）；质量工具引擎版本与 TabooLib/IoC 运行时版本统一到 gradle.properties 单一真源（quality-conventions 经 gradleProperty 读取），消除 TOML/脚本双写漂移。
 
 

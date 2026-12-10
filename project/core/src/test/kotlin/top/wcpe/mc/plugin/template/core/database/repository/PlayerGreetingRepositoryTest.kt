@@ -2,23 +2,22 @@ package top.wcpe.mc.plugin.template.core.database.repository
 
 import com.easy.query.api.proxy.client.DefaultEasyEntityQuery
 import com.easy.query.core.bootstrapper.EasyQueryBootstrapper
-import com.easy.query.sqlite.config.SQLiteDatabaseConfiguration
+import com.easy.query.h2.config.H2DatabaseConfiguration
+import org.h2.jdbcx.JdbcDataSource
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
-import org.sqlite.SQLiteDataSource
 import top.wcpe.mc.plugin.template.core.database.entity.PlayerGreetingEntity
-import java.nio.file.Files
 import java.util.UUID
 
 /**
- * 仓储层行为测试（SQLite 内存库）.
+ * 仓储层行为测试（H2 内存库）.
  *
- * 与生产环境同一方言（SQLite）验证 EasyQuery 映射、查询与递增写入的真实行为：
- * jdbc:sqlite::memory: 是纯内存库，用例之间互不影响，跑完即弃。
+ * 与生产环境同一方言（H2）验证 EasyQuery 映射、查询与递增写入的真实行为：
+ * jdbc:h2:mem 是纯内存库，用例之间互不影响，跑完即弃。
  * 不用 H2 的原因：H2 不支持 EasyQuery 生成的内联 COMMENT DDL（实测语法错误 42001），
  * 方言不一致的测试等于测一个永远不会运行的系统。
  */
@@ -28,19 +27,15 @@ class PlayerGreetingRepositoryTest {
     @BeforeEach
     fun setUp() {
         // 临时文件库而非 :memory: 内存库——SQLite 内存库的生命周期绑定连接，
-        // EasyQuery 执行器用完即关的连接会让建好的表在下一次查询前凭空消失（实测抓出）。
-        // 文件库每用例一个随机临时文件，行为与生产完全一致，跑完删除即可。
-        val dbFile = Files.createTempFile("greeting-test-", ".db").toFile()
-        dbFile.deleteOnExit()
         val dataSource =
-            SQLiteDataSource().apply {
-                url = "jdbc:sqlite:${dbFile.absolutePath}"
+            JdbcDataSource().apply {
+                setURL("jdbc:h2:mem:test-${UUID.randomUUID()};DB_CLOSE_DELAY=-1")
             }
         val client =
             EasyQueryBootstrapper
                 .defaultBuilderConfiguration()
                 .setDefaultDataSource(dataSource)
-                .useDatabaseConfigure(SQLiteDatabaseConfiguration())
+                .useDatabaseConfigure(H2DatabaseConfiguration())
                 .build()
         val entityQuery = DefaultEasyEntityQuery(client)
         entityQuery.databaseCodeFirst

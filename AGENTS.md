@@ -92,7 +92,7 @@ core/database/
 
 - **单元测试**：`project/core/src/test/`，JUnit 5，方法名英文 lowerCamelCase + 中文 `@DisplayName`。
 - **运行**：`./gradlew test`（单模块 `:project:core:test`）；全量门禁 `./gradlew check`。
-- **数据库测试范式**：与生产同一方言——SQLite 临时文件库（**不用 H2**，不支持内联 COMMENT DDL；也不用 `:memory:`，连接关闭表即消失）。模板里有现成范例 `PlayerGreetingRepositoryTest`。
+- **数据库测试范式**：与生产同一方言——H2 内存库（**不用 H2**，不支持内联 COMMENT DDL；也不用 `:memory:`，连接关闭表即消失）。模板里有现成范例 `PlayerGreetingRepositoryTest`。
 - **真机验证**：`./gradlew build` 后把 `plugin/build/libs/` 的 jar 放入服务端 `plugins/`，启动后用 `/template greet <玩家名>` 与 `/template stats <玩家名>` 验证（详见 docs/OPERATIONS.md）。
 
 ---

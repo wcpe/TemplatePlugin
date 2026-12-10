@@ -31,12 +31,12 @@ import top.wcpe.taboolib.ioc.bean.bean
         test = "!com.easy.query.api.proxy.client.DefaultEasyEntityQuery",
     ),
     RuntimeDependency(
-        value = "!com.easy-query:sql-sqlite:3.2.13",
-        test = "!com.easy.query.sqlite.config.SQLiteDatabaseConfiguration",
+        value = "!com.easy-query:sql-h2:3.2.13",
+        test = "!com.easy.query.h2.config.H2DatabaseConfiguration",
     ),
     RuntimeDependency(
-        value = "!org.xerial:sqlite-jdbc:3.46.1.3",
-        test = "!org.sqlite.JDBC",
+        value = "!com.h2database:h2:2.2.224",
+        test = "!org.h2.Driver",
     ),
 )
 object TemplatePlugin {
