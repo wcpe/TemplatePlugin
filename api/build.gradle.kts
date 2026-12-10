@@ -1,12 +1,33 @@
 plugins {
+    // 对外契约库用 java-library（api/implementation 依赖分离）。
+    // 只挂质量约定，不挂 TabooLib——纯 Java 契约不需要运行时框架
+    `java-library`
     `maven-publish`
+    id("quality-conventions")
 }
 
 java {
     withSourcesJar()
+    toolchain { languageVersion.set(JavaLanguageVersion.of(17)) }
+    sourceCompatibility = JavaVersion.VERSION_1_8
+    targetCompatibility = JavaVersion.VERSION_1_8
 }
 
-// api 模块不需要额外依赖，root subprojects 已提供 kotlin-stdlib
+tasks.withType<JavaCompile>().configureEach {
+    options.encoding = "UTF-8"
+    options.release.set(8)
+}
+
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
+}
+
+repositories {
+    mavenLocal()
+    maven("https://maven-central.storage-download.googleapis.com/maven2/")
+    maven("https://maven.wcpe.top/repository/maven-public/")
+    mavenCentral()
+}
 
 publishing {
     repositories {
@@ -25,7 +46,6 @@ publishing {
         mavenLocal()
     }
     publications {
-        // API 发布配置
         create<MavenPublication>("api") {
             groupId = project.group.toString()
             artifactId = "${rootProject.name}-${project.name}".lowercase()

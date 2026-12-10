@@ -1,5 +1,8 @@
 
 pluginManagement {
+    // build-logic 复合构建：约定插件（base-conventions / quality-conventions）
+    // 的唯一载体。各模块自行 apply 需要的约定，不再由根脚本 subprojects 广播
+    includeBuild("build-logic")
     repositories {
         mavenLocal()
         // Google 官方 Central GCS 镜像排第一顺位：内容与 Central 一致、带校验和，
@@ -15,8 +18,7 @@ pluginManagement {
 }
 
 plugins {
-    // 允许 Gradle 按需自动下载缺失的编译工具链 JDK（本项目固定用 JDK 17 工具链编译）
-    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+    id("org.gradle.toolchains.foojay-resolver-convention") version (providers.gradleProperty("foojayVersion").get())
 }
 
 // 根项目名：决定最终插件 JAR 名与 api 模块 artifactId；克隆模板后改成你的插件名

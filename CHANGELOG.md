@@ -8,6 +8,8 @@
 ## [Unreleased]
 
 ### 新增
+- 新增 gradle/libs.versions.toml 版本目录：全部插件与依赖坐标版本唯一真源，构建脚本用 catalog 引用替代硬编码（settings 引导限制与复合构建访问器限制处除外并有标注）。
+- 新增 build-logic 约定插件复合构建：base-conventions（TabooLib/仓库链/工具链/JUnit5）与 quality-conventions（质量六件套+覆盖率按形态自动选）两个预编译脚本插件，各模块按需 apply，替代根脚本 subprojects 广播；api 模块改用 java-library（api/implementation 依赖分离）。
 - 新增 AGENTS.md 单一入口手册：快速导航表、八条硬规则红线、模块与分包、开发与测试流程（fork 后所有 AI 协作的第一站）。
 - 新增 docs/OPERATIONS.md 运维手册：部署要求、首启运行期依赖下载说明、备份、热重载边界、五类常见排障（插件不加载/命令无反应/统计不可用/启动慢/NoClassDefFoundError）。
 - 新增持久化最小可运行示例：EasyQuery + SQLite 文件库——PlayerGreetingEntity 实体（@Table/@EntityProxy/@Column 规范）、PlayerGreetingRepository 仓储（先插后撞键转原子递增）、DatabaseManager 启动装配与降级、组合根 TemplatePlugin 的 @RuntimeDependency 运行期下载接线，以及 /template stats 统计查询命令与 4 个 SQLite 临时文件库行为测试。
@@ -24,6 +26,9 @@
 - 新增最小可运行示例：`api` 的契约接口 `GreetingService`、`project:core` 的 IoC 服务与 `/template greet <玩家名>` 命令、`lang/zh_CN.yml` 文案，以及两个 JUnit 5 测试。示例已适配全部质量门禁，可直接整块删除得到空骨架。
 
 ### 变更
+- 构建配置组织重构：根 build.gradle.kts 精简为只做插件版本声明（约 20 行）；质量工具引擎版本与 TabooLib/IoC 运行时版本统一到 gradle.properties 单一真源（quality-conventions 经 gradleProperty 读取），消除 TOML/脚本双写漂移。
+
+
 - 仓库配置二次简化：wcpe 私服删除代理仓后，针对代理毒化的内容过滤全部移除（wcpe 恢复为无过滤的 fork 构件 hosted 源）；TabooLib 注入仓库的 TLS 干扰过滤一并移除——模板回归每仓一个用途的干净形态，网络环境的适配留待 fork 项目按需自决。
 - 仓库链按中美双侧实证重构：Google 官方 Central GCS 镜像第一顺位（全球可达、内容与 Central 一致）；wcpe 私服过滤为只服务 io.izzel.taboolib/top.wcpe 独占 fork 构件——其 Nexus 代理对拉取过慢的大 JAR 会缓存毒化 404（实测 kotlin-compiler-embeddable 与 ink.ptms 的 JAR 均 404 而 POM 200，且 Gradle 命中 POM 后 JAR 不回退其他仓库）；移除阿里云镜像（美国 runner 上代理回源慢曾致 CI 插件解析超时全灭，且 GCS+门户已全覆盖）。
 - TabooLib 运行时 6.3.0-wcpe.11 → 6.3.0-wcpe.13（上游 Folia 对接优化）。

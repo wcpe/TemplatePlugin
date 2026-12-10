@@ -1,6 +1,12 @@
 import io.izzel.taboolib.gradle.*
 
+plugins {
+    id("base-conventions")
+    id("quality-conventions")
+}
+
 taboolib {
+    // 覆盖 base-conventions 的 subproject=true：本模块是装配主插件，不是库子模块
     subproject = false
     description {
         name(rootProject.name)
@@ -23,13 +29,10 @@ taboolib {
 
 }
 taboolibIoc {
-    // 是否启用自动接管：自动注入 IoC 依赖并自动追加 relocate 规则。
     autoTakeover(true)
-    // IoC 运行时版本显式钉死并与编译期注解（project/core 的 taboolib-ioc-annotation）对齐。
-    // 插件默认接管的 1.2.0-SNAPSHOT 落后于私服最新稳定线 1.3.x；
-    // 注解与运行时不一致时，新版注解 API 在运行期会 NoSuchMethodError，必须同升同降
-    iocVersion("1.3.1")
-    // 静态诊断发现 error 时直接拦截构建。
+    // IoC 运行时与编译期注解（project/core 的 taboolib-ioc-annotation）必须同线：
+    // 不一致时新版注解 API 在运行期 NoSuchMethodError
+    iocVersion(providers.gradleProperty("iocVersion").get())
     analysisFailOnError(true)
 }
 
@@ -41,7 +44,7 @@ dependencies {
 tasks {
     jar {
         archiveBaseName.set(rootProject.name)
-        // 将所有 project:* 子模块和 api 的编译输出打包进最终 JAR
+        // 内联子模块输出进最终 JAR：TabooLib 隔离类加载器看不到未内联的外部模块
         from(project(":api").sourceSets["main"].output)
         from(project(":project:core").sourceSets["main"].output)
     }

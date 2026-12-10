@@ -69,7 +69,7 @@ TabooLib 安装的模块：`Basic`、`Bukkit`、`BukkitUtil`、`BukkitUI`、`Com
 
 - `plugin` 通过 `taboo(...)` 依赖 `api` 与 `project:core`，并在 `jar` 任务里把二者的 `main` 输出一并打包，产出单一插件 JAR。
 - `project:core` 以 `compileOnly(project(":api"))` 依赖契约，运行期由 `plugin` 提供。
-- `api` 不依赖任何业务模块，仅由根 `subprojects {}` 提供 `kotlin-stdlib` 与 `ink.ptms.core`（均 `compileOnly`）。
+- `api` 不依赖任何业务模块；它是纯 Java 契约，只用 JDK 类型（见 §4.0 的模块约定矩阵——`api` 不挂 base 约定）。
 - 依赖方向单向：`plugin → core → api`，**严禁反向依赖**（`api` 不得引用 `core`/`plugin` 的类型）。
 
 ### 3.4 源码目录结构
@@ -95,10 +95,53 @@ project/core/src/test/kotlin/top/wcpe/mc/plugin/template/core/service/
 
 - `api` 的公开类型走 `src/main/java`（Java 编写），其余模块的源码在 `src/main/kotlin`。
 - i18n 文案固定放 `src/main/resources/lang/`，文件名用语言代码（如 `zh_CN.yml`）。
-- 测试源码在 `src/test/kotlin`；`useJUnitPlatform()` 已在根 `build.gradle.kts` 的 `subprojects` 中统一配置，各模块不必重复声明。
+- 测试源码在 `src/test/kotlin`；`useJUnitPlatform()` 由 `base-conventions` / `api` 模块构建脚本统一配置（见 §4.0），各模块不必重复声明。
 - 删掉上述文件即得空骨架，其余内容不受影响。
 
 ## 4. 构建系统
+
+### 4.0 配置组织：版本目录与约定插件（先读这一节）
+
+本项目的构建配置**不**使用根脚本 `subprojects {}` 广播，而是按 Gradle 官方推荐形态组织为三层。**改构建配置前必须先理解这个结构，否则会把配置写回已经淘汰的位置。**
+
+```
+gradle/libs.versions.toml          ← 版本唯一真源：所有插件、依赖、工具链版本
+build-logic/                        ← 约定插件复合构建（includeBuild）
+  settings.gradle.kts              （声明共享根目录的版本目录文件）
+  build.gradle.kts                 （kotlin-dsl + 外部插件 implementation）
+  src/main/kotlin/
+    base-conventions.gradle.kts     ← TabooLib/IoC 接管、仓库链、Java 8 工具链、JUnit 5
+    quality-conventions.gradle.kts  ← 质量六件套 + 覆盖率（Kover/JaCoCo 按模块形态自动选）
+```
+
+**三层各自的职责**：
+
+| 层 | 放什么 | 不放什么 |
+|---|---|---|
+| 根 `build.gradle.kts` | 只做 `plugins { alias(libs.plugins.x) apply false }` 版本声明（约 20 行） | 不做任何 `subprojects`/`allprojects` 广播，不写共享配置 |
+| `build-logic` 约定插件 | 跨模块共享的全部配置（编译目标、仓库、质量门禁） | 不放项目版本号（版本在 TOML）、不放具体业务模块逻辑 |
+| 各模块 `build.gradle.kts` | 自己 `apply` 需要的约定 + 本模块特有配置（依赖、KSP、发布、打包） | 不重复约定里已有的内容 |
+
+**各模块的约定使用矩阵**：
+
+| 模块 | 约定 | 说明 |
+|---|---|---|
+| `api` | `java-library` + `quality-conventions` | 纯 Java 契约，**不挂** base（不需要 TabooLib 运行时）；用 `java-library` 而非 `java` 以获得 api/implementation 依赖分离 |
+| `project:core` | `base-conventions` + `quality-conventions` + KSP | 完整业务形态 |
+| `plugin` | 同 core，但 `taboolib { subproject = false }` 覆盖约定里的 `true` | 装配主插件 |
+
+**为什么不继续用 `subprojects {}`**（规模无关的正确性，不只是性能）：
+
+- `subprojects` 广播让每个模块无条件背同样的插件集——`api` 这个纯 Java 契约被迫背着 Kotlin 插件，正是广播模型的硬伤
+- 配置缓存键随广播内容膨胀：改一行共享配置，全项目群重新配置
+- 它是 Isolated Projects 的硬违禁项，迟早要搬；模板直接按目标形态组织，fork 项目长大后零迁移成本
+
+**维护规则（重要）**：
+
+- 升版本只改 `gradle/libs.versions.toml`；`build-logic/build.gradle.kts` 里少数 `implementation` 坐标因复合构建无法引用根 catalog 插件段而重复出现，**改版本时两处同步**（注释已标注）
+- 新增共享配置（如新质量工具）：进对应约定插件文件，不进根脚本
+- 新增模块：`apply` 所需约定 + 只写本模块特有内容
+- **已知限制**：`settings.gradle.kts` 的 `plugins {}` 不能使用 catalog alias（Gradle 引导顺序限制），foojay 版本号仍手写并与 TOML 同步；TOML `libraries` 不支持 `classifier` 键（NMS 构件的 classifier 在使用点携带）；`build-logic` 不能用 Java 8 编译目标（Gradle 插件自身要求 JDK 11+，会造成 variant 匹配失败）
 
 ### 4.1 构建命令
 
@@ -122,7 +165,7 @@ project/core/src/test/kotlin/top/wcpe/mc/plugin/template/core/service/
 
 ### 4.3 TabooLib 与 IoC
 
-- 根 `build.gradle.kts` 对所有 `subprojects` 应用 `io.izzel.taboolib` 并设 `subproject = true`；`plugin` 模块单独设 `subproject = false`，作为真正的插件入口。
+- `io.izzel.taboolib` 由 `base-conventions` 统一应用并设 `subproject = true`；`plugin` 模块在自己脚本里覆盖为 `subproject = false`，作为真正的插件入口（见 §4.0）。
 - IoC 由 `top.wcpe.taboolib.ioc` 提供。`plugin` 的 `taboolibIoc { autoTakeover(true); analysisFailOnError(true) }` 表示：自动注入 IoC 依赖并追加 relocate 规则；静态诊断发现 error 直接拦截构建。
 - 业务代码使用 IoC 注解（`@Service` / `@Repository` / `@Inject` 等）组织，避免手写单例与全局状态。
 
