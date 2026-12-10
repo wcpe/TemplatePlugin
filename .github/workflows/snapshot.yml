@@ -65,7 +65,7 @@ jobs:
       # 构建过程需 JDK 17+（top.wcpe.taboolib.ioc 插件为 Java 17 字节码）。
       # GitHub 托管 runner 每次全新、没有持久的 ~/.gradle，必须启用 cache: gradle。
       - name: 配置 JDK 17
-        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: '17'
@@ -176,7 +176,7 @@ jobs:
       # 不再有"删除 → 重建"窗口；自带工具，不依赖 runner 上是否安装 gh CLI。
       # generate_release_notes 在自定义正文之后追加 What's Changed（仅收录合并的 PR）。
       - name: 发布 / 刷新快照预发布
-        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3
         with:
           tag_name: snapshot
           target_commitish: ${{ github.sha }}
