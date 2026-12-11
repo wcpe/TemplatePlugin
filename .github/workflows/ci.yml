@@ -31,11 +31,29 @@ jobs:
       - name: 检出代码
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      # 带 tag 的提交跳过 CI：该提交在推送（或 PR）阶段已经被本流水线验证过，
+      # 打 tag 再跑一次是纯粹的重复劳动；发布工作由 release.yml 的 tag 通道负责。
+      # 用 git ls-remote 查远端（标签可能先于本次推送存在），命中即安静跳过——
+      # 跳过是正常状态不是失败，job 几秒绿色结束。
+      - name: 检查提交是否已带 tag
+        id: tagcheck
+        run: |
+          TAGS=$(git ls-remote --tags origin 2>/dev/null | grep "${GITHUB_SHA}" || true)
+          if [ -n "${TAGS}" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "提交已带 tag，跳过 CI（发布走 release 通道）"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          GIT_TERMINAL_PROMPT: 0
+
       # 工程编译目标为 Java 8（见根 build.gradle.kts 的 toolchain，由 foojay resolver 自动供给 JDK 8）。
       # 构建/配置过程需运行在 JDK 17+：top.wcpe.taboolib.ioc 插件（Java 17 字节码）无法在 JDK 8 上加载。
       # GitHub 托管 runner 每次全新、没有持久的 ~/.gradle，必须启用 cache: gradle，
       # 否则每次运行都全量重新下载依赖，耗时直接翻数倍。
       - name: 配置 JDK 17
+        if: steps.tagcheck.outputs.skip != 'true'
         uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6
         with:
           distribution: temurin
@@ -44,6 +62,7 @@ jobs:
 
       # 仓库内 gradlew 为非可执行权限，Linux 运行器需手动补上执行位
       - name: 赋予 gradlew 执行权限
+        if: steps.tagcheck.outputs.skip != 'true'
         run: chmod +x ./gradlew
 
       # build = assemble + check：质量门禁（PMD/Checkstyle/SpotBugs/ErrorProne/detekt/ktlint）
@@ -52,5 +71,6 @@ jobs:
       # JVM 启动 + settings 求值 + 项目配置（实测本地两次 46s vs 单次 35s，模块越多差距越大）。
       # 注意不加 clean——加了会每次全量重编译反而更慢。
       - name: 构建与质量门禁
+        if: steps.tagcheck.outputs.skip != 'true'
         run: |
           ./gradlew build --stacktrace --no-daemon

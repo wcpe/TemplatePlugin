@@ -85,24 +85,32 @@ jobs:
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "项目版本号：${VERSION}"
 
-      # 快照通道只服务开发中的 SNAPSHOT 版本。
-      # version 不带 -SNAPSHOT 后缀说明当前处于发版窗口（正要打或刚打过 v* 正式 tag），
-      # 此时正确产物由 release.yml 的正式通道负责，快照必须**跳过**而不是报错——
-      # 发版是正常事件，不该让 CI 红一片。读不到版本号才报错（那是配置缺陷）。
+      # 统一快照闸门：只有「开发中的 SNAPSHOT 版本且提交未带 tag」才发快照。
+      # - version 不带 -SNAPSHOT 后缀 → 发版窗口，跳过（正式版走 v* tag 通道）
+      # - 提交已带 tag → 发布工作由 release.yml 负责，再跑快照是重复劳动
+      # 两种跳过都是正常状态（绿色结束），读不到版本号才报错（配置缺陷）。
       - name: 判断是否快照版本
         id: gate
         run: |
           VERSION="${{ steps.version.outputs.version }}"
-          case "${VERSION}" in
-            *-SNAPSHOT)
-              echo "snapshot=true" >> "$GITHUB_OUTPUT"
-              echo "开发版本 ${VERSION}，继续快照构建"
-              ;;
-            *)
-              echo "snapshot=false" >> "$GITHUB_OUTPUT"
-              echo "版本 ${VERSION} 非 SNAPSHOT（发版窗口），跳过快照——正式版走 v* tag 的 release 通道"
-              ;;
-          esac
+          TAGS=$(git ls-remote --tags origin 2>/dev/null | grep "${GITHUB_SHA}" || true)
+          if [ -n "${TAGS}" ]; then
+            echo "snapshot=false" >> "$GITHUB_OUTPUT"
+            echo "提交已带 tag，跳过快照（发布走 release 通道）"
+          else
+            case "${VERSION}" in
+              *-SNAPSHOT)
+                echo "snapshot=true" >> "$GITHUB_OUTPUT"
+                echo "开发版本 ${VERSION} 且无 tag，继续快照构建"
+                ;;
+              *)
+                echo "snapshot=false" >> "$GITHUB_OUTPUT"
+                echo "版本 ${VERSION} 非 SNAPSHOT（发版窗口），跳过快照——正式版走 v* tag 的 release 通道"
+                ;;
+            esac
+          fi
+        env:
+          GIT_TERMINAL_PROMPT: 0
 
       # 快照标识带版本号 + 短 SHA + 日期，与正式版 / 预览版资产互不覆盖
       - name: 计算快照标识
@@ -114,11 +122,12 @@ jobs:
           echo "stamp=${{ steps.version.outputs.version }}-${SHA}-${DATE}" >> "$GITHUB_OUTPUT"
           echo "快照标识：${{ steps.version.outputs.version }}-${SHA}-${DATE}"
 
-      # 构建发行产物（不含 TabooLib 本体）
+      # 构建发行产物（不含 TabooLib 本体）。用 assemble 而非 build：质量门禁与测试由 ci.yml
+      # 在同一次推送里负责，快照只需产出可试用产物，重复跑 check 是纯粹的机时浪费
       - name: 构建发行产物
         if: steps.gate.outputs.snapshot == 'true'
         run: |
-          ./gradlew build --stacktrace --no-daemon
+          ./gradlew assemble --stacktrace --no-daemon
 
       # 按精确文件名定位产物并断言存在：默认 shell 无 pipefail，用 `ls | head -1`
       # 时 jar 缺失也会"成功"返回空串，从而创建一个不带产物的 Release。

@@ -26,6 +26,9 @@
 - 新增最小可运行示例：`api` 的契约接口 `GreetingService`、`project:core` 的 IoC 服务与 `/template greet <玩家名>` 命令、`lang/zh_CN.yml` 文案，以及两个 JUnit 5 测试。示例已适配全部质量门禁，可直接整块删除得到空骨架。
 
 ### 变更
+- CI 触发体系重设计：带 tag 的提交跳过 CI 与快照（发布只走 release 通道）；快照改为 assemble 构建（门禁由 CI 在同次推送负责，不重复跑 check）；快照闸门合并 tag 与 SNAPSHOT 形态双重判断。
+- base-conventions 新增 TabooLib 官方仓 repo.tabooproject.org（ink.ptms.core v12004 NMS 运行时依赖的发布源）。
+
 - 快照流水线增加版本形态闸门：version 非 -SNAPSHOT 后缀时（发版窗口）跳过构建而非报错——发版是正常事件不该让 CI 红，正式版产物由 v* tag 的 release 通道负责；读不到版本号才报错（配置缺陷）。
 
 - 移除 Dependabot 配置：机器人 PR 的 commit message 格式不可定制（前缀外的正文写死），与项目 Conventional Commits + 中文规范冲突，依赖升级改为人工按 libs.versions.toml 维护。

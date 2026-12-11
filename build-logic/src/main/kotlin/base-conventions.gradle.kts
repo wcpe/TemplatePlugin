@@ -34,6 +34,8 @@ repositories {
     mavenLocal()
     maven("https://maven-central.storage-download.googleapis.com/maven2/")
     maven("https://maven.wcpe.top/repository/maven-public/")
+    // ink.ptms.core 的 NMS 运行时依赖（v12004 mapped/universal）只发布在 TabooLib 官方仓
+    maven("https://repo.tabooproject.org/repository/releases/")
     maven("https://hub.spigotmc.org/nexus/content/repositories/snapshots/")
     maven("https://repo.papermc.io/repository/maven-public/")
     maven("https://oss.sonatype.org/content/repositories/snapshots/")

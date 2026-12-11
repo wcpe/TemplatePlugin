@@ -85,7 +85,7 @@ cd TemplatePlugin
 
 | 工作流 | 触发方式 | 说明 |
 | --- | --- | --- |
-| CI | push / PR 到 `master` | 单步 `build`（= assemble + check）：质量门禁不通过则产物不产出 |
+| CI | push / PR 到 `master` | 单步 `build`（= assemble + check）；带 tag 的提交自动跳过（该提交已在推送/PR 阶段验证过） |
 | 开发快照 | **master 推送自动触发**（仅产物相关路径），也可手动触发 | 滚动刷新 `snapshot` 预发布，产物文件名带 `<版本>-<短SHA>-<日期>` 标识 |
 | 预览版发布 | **仅手动触发** | Actions → 预览版发布 → Run workflow；发布/刷新 `latest` 预发布 |
 | Release | **推送 `v*` 标签** | 发布正式版 Release，附带依据合并 PR 自动生成的变更说明 |
@@ -110,7 +110,7 @@ git push origin v0.0.1
 
 ### 开发快照
 
-master 上涉及产物内容（源码 / 构建脚本 / wrapper）的推送会自动触发「开发快照」工作流：滚动刷新 `snapshot` 预发布，产物文件名带 `<版本>-<短SHA>-<日期>` 标识。快照随时可能被下一次推送覆盖，与手动触发的预览版（`latest`）和正式版互不覆盖；纯文档类推送不会触发。**快照只在 `version` 带 `-SNAPSHOT` 后缀时发布**——发版窗口（正式号）自动跳过而非报错，正式版产物由 v* tag 的 release 通道负责。
+master 上涉及产物内容（源码 / 构建脚本 / wrapper）的推送会自动触发「开发快照」工作流：滚动刷新 `snapshot` 预发布，产物文件名带 `<版本>-<短SHA>-<日期>` 标识。快照随时可能被下一次推送覆盖，与手动触发的预览版（`latest`）和正式版互不覆盖；纯文档类推送不会触发。**快照只在 `version` 带 `-SNAPSHOT` 后缀且提交未带 tag 时发布**——发版窗口（正式号）与 tag 提交都自动跳过而非报错，正式版产物由 v* tag 的 release 通道负责；快照用 `assemble` 构建（质量门禁由 CI 在同一推送负责，不重复跑 check）。
 
 ## 首次使用修改清单
 
