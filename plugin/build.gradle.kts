@@ -44,8 +44,12 @@ dependencies {
 tasks {
     jar {
         archiveBaseName.set(rootProject.name)
-        // 内联子模块输出进最终 JAR：TabooLib 隔离类加载器看不到未内联的外部模块
+        // 内联子模块输出进最终 JAR：TabooLib 隔离类加载器看不到未内联的外部模块。
+        // 显式 dependsOn：from(sourceSets.output) 对子模块产物的依赖是隐式的，
+        // 单跑 assemble 会以 "Property has implicit dependency" 失败（api 的 jar 输出）。
         from(project(":api").sourceSets["main"].output)
         from(project(":project:core").sourceSets["main"].output)
+        dependsOn(project(":api").tasks.named("jar"))
+        dependsOn(project(":project:core").tasks.named("jar"))
     }
 }
