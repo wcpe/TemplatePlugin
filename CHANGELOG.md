@@ -26,6 +26,8 @@
 - 新增最小可运行示例：`api` 的契约接口 `GreetingService`、`project:core` 的 IoC 服务与 `/template greet <玩家名>` 命令、`lang/zh_CN.yml` 文案，以及两个 JUnit 5 测试。示例已适配全部质量门禁，可直接整块删除得到空骨架。
 
 ### 变更
+- 快照流水线增加版本形态闸门：version 非 -SNAPSHOT 后缀时（发版窗口）跳过构建而非报错——发版是正常事件不该让 CI 红，正式版产物由 v* tag 的 release 通道负责；读不到版本号才报错（配置缺陷）。
+
 - 移除 Dependabot 配置：机器人 PR 的 commit message 格式不可定制（前缀外的正文写死），与项目 Conventional Commits + 中文规范冲突，依赖升级改为人工按 libs.versions.toml 维护。
 
 - 持久化示例从 SQLite 切换到 H2：easyquery 3.2.x 已修复 H2 方言的内联 COMMENT DDL 兼容（3.1.82 时代的坑不复存在，实测 4 个仓储测试全过）；H2 文件库 template.mv.db，测试与生产同方言 jdbc:h2:mem 内存库。

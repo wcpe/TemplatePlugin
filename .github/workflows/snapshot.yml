@@ -85,8 +85,28 @@ jobs:
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "项目版本号：${VERSION}"
 
+      # 快照通道只服务开发中的 SNAPSHOT 版本。
+      # version 不带 -SNAPSHOT 后缀说明当前处于发版窗口（正要打或刚打过 v* 正式 tag），
+      # 此时正确产物由 release.yml 的正式通道负责，快照必须**跳过**而不是报错——
+      # 发版是正常事件，不该让 CI 红一片。读不到版本号才报错（那是配置缺陷）。
+      - name: 判断是否快照版本
+        id: gate
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          case "${VERSION}" in
+            *-SNAPSHOT)
+              echo "snapshot=true" >> "$GITHUB_OUTPUT"
+              echo "开发版本 ${VERSION}，继续快照构建"
+              ;;
+            *)
+              echo "snapshot=false" >> "$GITHUB_OUTPUT"
+              echo "版本 ${VERSION} 非 SNAPSHOT（发版窗口），跳过快照——正式版走 v* tag 的 release 通道"
+              ;;
+          esac
+
       # 快照标识带版本号 + 短 SHA + 日期，与正式版 / 预览版资产互不覆盖
       - name: 计算快照标识
+        if: steps.gate.outputs.snapshot == 'true'
         id: stamp
         run: |
           SHA=$(git rev-parse --short=7 HEAD)
@@ -96,12 +116,14 @@ jobs:
 
       # 构建发行产物（不含 TabooLib 本体）
       - name: 构建发行产物
+        if: steps.gate.outputs.snapshot == 'true'
         run: |
           ./gradlew build --stacktrace --no-daemon
 
       # 按精确文件名定位产物并断言存在：默认 shell 无 pipefail，用 `ls | head -1`
       # 时 jar 缺失也会"成功"返回空串，从而创建一个不带产物的 Release。
       - name: 收集产物
+        if: steps.gate.outputs.snapshot == 'true'
         run: |
           VERSION="${{ steps.version.outputs.version }}"
           STAMP="${{ steps.stamp.outputs.stamp }}"
@@ -126,6 +148,7 @@ jobs:
       # 取最近若干条提交摘要作为 release body 的补充
       # @ 符号转义为 &#64; 防止 GitHub 解析为用户提及
       - name: 生成提交摘要
+        if: steps.gate.outputs.snapshot == 'true'
         id: changelog
         run: |
           LOG=$(git log -20 --pretty=format:'- %h %s' | sed 's/@/\&#64;/g')
@@ -138,6 +161,7 @@ jobs:
       # 消失，之后每次运行都会因引用不存在而持续失败。updateRef 对不存在的引用返回 422，
       # 故"已存在"与"不存在"两种情况在这里一并兜住。
       - name: 把 snapshot 标签指到本次提交
+        if: steps.gate.outputs.snapshot == 'true'
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -155,6 +179,7 @@ jobs:
       # 快照资产名每次都不同（带本次标识），不清掉上一轮就会在同一个 Release 上越堆越多。
       # 只清资产，不动 Release 本身。
       - name: 清掉上一轮快照资产
+        if: steps.gate.outputs.snapshot == 'true'
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -176,6 +201,7 @@ jobs:
       # 不再有"删除 → 重建"窗口；自带工具，不依赖 runner 上是否安装 gh CLI。
       # generate_release_notes 在自定义正文之后追加 What's Changed（仅收录合并的 PR）。
       - name: 发布 / 刷新快照预发布
+        if: steps.gate.outputs.snapshot == 'true'
         uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3
         with:
           tag_name: snapshot
