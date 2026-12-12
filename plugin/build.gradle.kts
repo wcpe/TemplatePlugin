@@ -44,11 +44,10 @@ dependencies {
 tasks {
     jar {
         archiveBaseName.set(rootProject.name)
-        // 内联子模块输出进最终 JAR：TabooLib 隔离类加载器看不到未内联的外部模块。
-        // 显式 dependsOn：from(sourceSets.output) 对子模块产物的依赖是隐式的，
-        // 单跑 assemble 会以 "Property has implicit dependency" 失败（api 的 jar 输出）。
-        from(project(":api").sourceSets["main"].output)
-        from(project(":project:core").sourceSets["main"].output)
+        // 打包说明：taboo(project(...)) 已经把子模块 jar（含资源）解压进最终插件 JAR，
+        // 显式 from(sourceSets.output) 属重复打包（实测去掉后 jar 内容一致：254 类 + 资源齐全）。
+        // 但 dependsOn 必须保留：taboo 配置只把子模块 jar 当输入，不自动声明任务顺序，
+        // 单跑 clean assemble / :plugin:jar 时会因 api jar 不存在而失败。
         dependsOn(project(":api").tasks.named("jar"))
         dependsOn(project(":project:core").tasks.named("jar"))
     }
